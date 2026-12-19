@@ -103,6 +103,7 @@ static func _upload_two_step(
 	var state := FileAccess.open(crash_dir.path_join(report_id + ".state"), FileAccess.WRITE)
 	if state:
 		state.store_string("submitted")
+		state.close()
 	return OK
 
 
@@ -138,6 +139,7 @@ static func _upload_multipart_legacy(
 		var state := FileAccess.open(crash_dir.path_join(report_id + ".state"), FileAccess.WRITE)
 		if state:
 			state.store_string("submitted")
+			state.close()
 		return OK
 	return FAILED
 

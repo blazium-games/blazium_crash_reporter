@@ -1,23 +1,75 @@
+<p align="center">
+  <img src="docs/media/banner.png" alt="Blazium Crash Reporter: lets players send a crash report, in their own words, only when they choose to" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://docs.blazium.app">Docs</a> ·
+  <a href="https://blazium.app/chat">Discord</a> ·
+  <a href="https://blazium.app">Blazium Engine</a>
+</p>
+
 # Blazium Crash Reporter
 
-Official sidecar UI for [Blazium Engine](https://github.com/blazium-games/blazium) crash reports. Used by first-party Blazium utilities such as the engine, hub, and other internal tools.
+When a Blazium game, the Blazium editor or the Blazium Hub crashes, the engine saves a crash dump on the player's computer and starts this small window. The player sees which reports are waiting, can say what they were doing, and chooses whether to send each one. **Nothing leaves the computer until they press Send Report.**
 
-## Blazium Engine
+It runs on Windows and Linux, 64-bit and 32-bit, and is built from the same engine branch as the editor (`blazium_4.8`).
+
+<p align="center">
+  <img src="docs/media/crash-reporter.gif" alt="Picking a report, typing what happened and sending it" width="720">
+  <br><sub>A recording of the real app with three sample reports and a local test server. You can also watch the <a href="docs/media/crash-reporter.mp4">MP4</a>.</sub>
+</p>
+
+## What the player can do
+
+- **See every waiting report.** The list shows each crash that has not been sent yet. Pick one to send, or Discard it.
+- **Say what happened.** The "What happened?" box goes along with the report, so you get the player's own words next to the stack.
+- **Choose what to share.** "Include dump and logs" sends the crash dump and the game's log. "Send anonymously" marks the report as anonymous.
+- **Know it worked.** After sending, the report leaves the list and the window shows its report id, which the player can quote to you.
+- **Read your privacy policy.** Pass `--privacy-url` and a "Privacy policy" link shows at the top.
+
+<table>
+  <tr>
+    <td><img src="docs/media/report-message.png" alt="A report selected and a message typed"></td>
+    <td><img src="docs/media/report-sent.png" alt="The report sent, with its id shown and the report gone from the list"></td>
+  </tr>
+  <tr>
+    <td><sub>Typing what happened</sub></td>
+    <td><sub>Sent: the report id is shown and the report leaves the list</sub></td>
+  </tr>
+</table>
+
+## Add it to your game
+
+1. Get `crash_reporter` (or `crash_reporter.exe`) for your platform from the [catalog](https://cdn.blazium.app/crash_reporter/crash_reporter.json), and place it next to your game's executable.
+2. In Project Settings, turn on `application/crash_reporter/enabled`, set `upload_mode` to `Sidecar` or `Both`, and set `endpoint` to where reports should go.
+3. Export your game as usual. When it crashes, the engine starts the reporter for you.
+
+The details, including how the editor finds the reporter, are in the reference below.
+
+## Where reports go
+
+The reporter sends to the endpoint you set. When the endpoint is a Blazium Games crash address (one with `/api/v1/public/crashes`), it uses the two-step upload: it sends the report first, then the dump and log to the upload links it gets back. For any other address it sends everything in one multipart request, the format the Blazium crash reporter server accepts.
+
+---
+
+## Part of Blazium
+
+### Blazium Engine
 
 [Blazium Engine](https://blazium.app) is the free MIT game engine. The editor and the tools in the table below belong to it. `blazium-cli` installs editors, manages projects, remote-controls a running editor, and deploys to Steam and itch.io. Two lines ship: `blazium-dev` is the Godot 4.3+ line, and `blazium_4.8` is the Godot 4.8+ line. Hub, the crash reporter, skills, and subagents track `blazium_4.8`.
 
-## Blazium Games
+### Blazium Games
 
 [Blazium Games](https://blazium.games) is a separate store, operated by Divine Games, Inc. It is the platform for playing and publishing games, applications, mods, and assets. A game on that store does not have to be made with the Blazium engine, and the engine does not require that store. `chauffeur` is the only upload tool for Blazium Games. Docs are at [docs.blazium.games](https://docs.blazium.games).
 
-## Community
+### Community
 
 - Official website: [https://blazium.app/](https://blazium.app/)
 - IndieDB blog: [https://www.indiedb.com/engines/blazium-engine](https://www.indiedb.com/engines/blazium-engine)
 - Official community: [Discord](https://blazium.app/chat)
 - Docs: [docs.blazium.app](https://docs.blazium.app)
 
-## Ecosystem
+### Ecosystem
 
 | Product | Role | Release |
 |---------|------|---------|
@@ -32,13 +84,19 @@ Official sidecar UI for [Blazium Engine](https://github.com/blazium-games/blaziu
 
 How this engine differs from Godot, Redot, Unity, and Unreal is in the [engine README](https://github.com/blazium-games/blazium).
 
+## Reference
+
+The rest of this page is the full reference.
+
+### Builds
+
 Published binaries are Linux and Windows, x86_64 and x86_32. CI compiles the export editor and templates from `blazium-games/blazium` branch `blazium_4.8`. CDN upload runs only after every required build exists. Catalog: [crash_reporter.json](https://cdn.blazium.app/crash_reporter/crash_reporter.json).
 
 This project does **not** contain Breakpad. The engine writes `{crash-dir}/{id}.dmp` plus `{id}.json` metadata. This app only presents and uploads those files.
 
 Companion ingest server: [blazium_crash_reporter_server](https://github.com/blazium-games/blazium_crash_reporter_server).
 
-## CLI contract
+### CLI contract
 
 The engine launches this binary with already-resolved identity:
 
@@ -48,7 +106,7 @@ crash_reporter --crash-dir <dir> --report-id <id> --endpoint <url> --app-id <id>
 
 The **engine** no longer accepts `--app-id` / `--build-id` (unknown flags). This sidecar still does. Sidecar JSON fills gaps when a flag is omitted.
 
-## How the engine finds this binary
+### How the engine finds this binary
 
 - **Editor:** pass `--crash-reporter <path>` when launching the editor. Relative paths are resolved next to the editor executable. Editor identity is SCons-baked (`editor_app_id`, `editor_build_id`); there is no engine CLI override.
 - **Exported games:** place this binary next to the game executable. Games use `application/crash_reporter/*` in Project Settings:
@@ -56,7 +114,7 @@ The **engine** no longer accepts `--app-id` / `--build-id` (unknown flags). This
   - `reporter_path` as a fallback (relative to the executable, or absolute)
   - optional `reporter_sha256` (lowercase hex; empty skips the check)
 
-## Export beside a utility
+### Export beside a utility
 
 1. Export this project for Windows or Linux (point the export preset at a `crash_reporter=yes` custom template if you want the same engine tree as the utility).
 2. Place the binary next to the utility executable.
@@ -66,7 +124,7 @@ The **engine** no longer accepts `--app-id` / `--build-id` (unknown flags). This
    - `application/crash_reporter/reporter_filename` (or `reporter_path`)
    - `application/crash_reporter/endpoint` to the ingest URL
 
-## Privacy
+### Privacy
 
 Nothing is uploaded until the user confirms. Do not put secrets in Project Settings.
 
