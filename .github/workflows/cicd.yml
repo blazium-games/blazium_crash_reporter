@@ -103,6 +103,7 @@ jobs:
           set -euo pipefail
           "${{ steps.editor.outputs.bin }}" --headless --path "$GITHUB_WORKSPACE" --import || true
           "${{ steps.editor.outputs.bin }}" --headless --path "$GITHUB_WORKSPACE" --quit
+          "${{ steps.editor.outputs.bin }}" --headless --path "$GITHUB_WORKSPACE" --script res://tests/authorization.gd
 
   resolve-engine:
     if: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}

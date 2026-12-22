@@ -22,27 +22,16 @@ var reports: Array = []
 func _ready() -> void:
 	if AppVersion != null and AppVersion.active:
 		return
-	DisplayServer.window_set_min_size(Vector2i(640, 480))
+	DisplayServer.window_set_min_size(Vector2i(640, 590))
 	_parse_args()
 	privacy_link.visible = not privacy_url.is_empty()
 	privacy_link.uri = privacy_url
 	%Send.pressed.connect(_on_send)
+	%Preview.pressed.connect(_on_preview)
 	%Discard.pressed.connect(_on_discard)
 	%Refresh.pressed.connect(_refresh)
 	reports_list.item_selected.connect(_on_selected)
 	_refresh()
-	if OS.get_cmdline_args().has("--auto-send") or OS.get_cmdline_user_args().has("--auto-send"):
-		user_message.text = ""
-		include_attachments.button_pressed = true
-		send_anonymous.button_pressed = false
-		await get_tree().process_frame
-		await get_tree().create_timer(0.25).timeout
-		await _on_send()
-		print("SIDECAR_STATUS=%s" % status.text)
-		print("SIDECAR_DETAIL_BEGIN")
-		print(status.text)
-		print("SIDECAR_DETAIL_END")
-		get_tree().quit()
 
 
 func _parse_args() -> void:
@@ -111,6 +100,8 @@ func _refresh() -> void:
 		fname = dir.get_next()
 	dir.list_dir_end()
 	if reports.is_empty():
+		%Approval.visible = false
+		%Code.clear()
 		status.text = "No pending crash reports."
 		return
 	var select := 0
@@ -125,7 +116,17 @@ func _refresh() -> void:
 
 
 func _on_selected(_index: int) -> void:
-	pass
+	%Code.clear()
+	include_attachments.button_pressed = false
+	user_message.clear()
+	var identity := _resolved_identity()
+	var app: String = identity.app_id
+	var build: String = identity.build_id
+	var approved_host := Uploader.accepts_report_code(identity.endpoint, app) and Uploader.valid_build(build)
+	%Approval.visible = approved_host
+	if approved_host:
+		%Release.text = "%s  ·  Build %s" % [Uploader.OFFICIAL_APPS[app], build]
+		%Authorize.uri = "https://blazium.games/crash-approval?app=%s&build=%s" % [app.uri_encode(), build.uri_encode()]
 
 
 func _selected_row() -> Dictionary:
@@ -146,20 +147,43 @@ func _resolved_identity() -> Dictionary:
 	var send_app := app_id.strip_edges()
 	var send_build := build_id.strip_edges()
 	var send_endpoint := endpoint.strip_edges()
+	var original_app := str(meta.get("app_id", "")).strip_edges()
 	if send_app.is_empty():
-		send_app = String(meta.get("app_id", "")).strip_edges()
+		send_app = original_app
+	elif not original_app.is_empty() and original_app != send_app:
+		return {"app_id": "", "build_id": "", "endpoint": ""}
+	# Prefer the selected crash's original build over the current installation.
+	if original_app == send_app and not str(meta.get("build_id", "")).strip_edges().is_empty():
+		send_build = str(meta.build_id).strip_edges()
 	if send_build.is_empty():
 		send_build = String(meta.get("build_id", "")).strip_edges()
 	if send_endpoint.is_empty():
 		send_endpoint = String(meta.get("endpoint", "")).strip_edges()
+	# Windows starts the reporter directly from Breakpad without --endpoint.
+	if send_endpoint.is_empty() and Uploader.OFFICIAL_APPS.has(send_app):
+		send_endpoint = Uploader.OFFICIAL_ENDPOINT
 	return {"app_id": send_app, "build_id": send_build, "endpoint": send_endpoint}
+
+
+func _on_preview() -> void:
+	var id := _selected_id()
+	if id.is_empty():
+		status.text = "Select a report first."
+		return
+	var identity := _resolved_identity()
+	%Contents.text = Uploader.report_preview(
+		identity.endpoint, identity.app_id, identity.build_id, crash_dir, id,
+		include_attachments.button_pressed, user_message.text.strip_edges(), send_anonymous.button_pressed
+	)
+	%Contents.scroll_vertical = 0
+	%Details.popup_centered_ratio(0.86)
 
 
 func _on_discard() -> void:
 	var id := _selected_id()
 	if id.is_empty():
 		return
-	for ext in [".dmp", ".json", ".state"]:
+	for ext in [".dmp", ".json", ".state", ".log"]:
 		var path := crash_dir.path_join(id + ext)
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
@@ -176,9 +200,22 @@ func _on_send() -> void:
 	var url: String = identity["endpoint"]
 	var send_app: String = identity["app_id"]
 	var send_build: String = identity["build_id"]
-	if url.is_empty() or send_app.is_empty() or send_build.is_empty():
+	if url.is_empty() or send_app.is_empty() or send_build.is_empty() or (Uploader.accepts_report_code(url, send_app) and not Uploader.valid_build(send_build)):
 		status.text = "This report cannot be sent. The application identity is missing."
 		return
+	if Uploader.OFFICIAL_APPS.has(send_app) and not Uploader.accepts_report_code(url, send_app):
+		status.text = "This destination cannot accept official reports. Check your application configuration."
+		return
+	var report_code := ""
+	if Uploader.accepts_report_code(url, send_app):
+		report_code = %Code.text.strip_edges()
+		if report_code.is_empty():
+			status.text = "Select Get report code, authorize in your browser, then paste the code here."
+			%Code.grab_focus()
+			return
+	%Send.disabled = true
+	%Discard.disabled = true
+	%Refresh.disabled = true
 	status.text = "Uploading report..."
 	var err := await Uploader.upload(
 		url,
@@ -188,12 +225,23 @@ func _on_send() -> void:
 		id,
 		include_attachments.button_pressed,
 		user_message.text.strip_edges(),
-		send_anonymous.button_pressed
+		send_anonymous.button_pressed,
+		report_code
 	)
-	if err == OK:
-		user_message.editable = false
+	%Send.disabled = false
+	%Discard.disabled = false
+	%Refresh.disabled = false
+	%Code.clear()
+	if err == OK or err == ERR_FILE_CANT_WRITE:
+		user_message.clear()
 		_refresh()
-		status.text = "Thank you. Report id: %s" % id
+		status.text = "Thank you. Your report has been sent."
+		if err == ERR_FILE_CANT_WRITE:
+			status.text = "Report received. Some attachments could not be uploaded. Local copies are still available."
 	else:
-		_refresh()
-		status.text = "Upload failed. Please try again."
+		if err == ERR_UNAUTHORIZED and Uploader.accepts_report_code(url, send_app):
+			status.text = "This code is invalid, expired or already used. Get a new report code and try again."
+		elif err == ERR_BUSY:
+			status.text = "Too many reports. Your report is saved. Please try again later."
+		else:
+			status.text = "Upload failed. Your report is saved. Check your connection and try again."

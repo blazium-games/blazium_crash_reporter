@@ -1,6 +1,6 @@
 [gd_scene load_steps=8 format=3 uid="uid://cmowgtxx5abw3"]
 
-[ext_resource type="Script" uid="uid://dbnol8bich80m" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 
 [sub_resource type="Gradient" id="Gradient_tefeu"]
 colors = PackedColorArray(0.262745, 0.160784, 0.407843, 1, 0.172549, 0.0823529, 0.215686, 1)
@@ -102,6 +102,7 @@ wrap_mode = 1
 unique_name_in_owner = true
 layout_mode = 2
 mouse_default_cursor_shape = 2
+button_pressed = true
 text = "Send anonymously"
 flat = true
 
@@ -109,9 +110,36 @@ flat = true
 unique_name_in_owner = true
 layout_mode = 2
 mouse_default_cursor_shape = 2
-button_pressed = true
-text = "Include dump and logs"
+text = "Include dump and available log (may contain personal information)"
 flat = true
+
+[node name="Approval" type="VBoxContainer" parent="BgPanel/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Release" type="Label" parent="BgPanel/Margin/VBox/Approval"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Row" type="HBoxContainer" parent="BgPanel/Margin/VBox/Approval"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Authorize" type="LinkButton" parent="BgPanel/Margin/VBox/Approval/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Get report code"
+tooltip_text = "Authorize a single report on blazium.games using your verified account."
+
+[node name="Code" type="LineEdit" parent="BgPanel/Margin/VBox/Approval/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+secret = true
+max_length = 1024
+placeholder_text = "Paste the one-time code here"
 
 [node name="Status" type="Label" parent="BgPanel/Margin/VBox"]
 unique_name_in_owner = true
@@ -126,22 +154,40 @@ alignment = 1
 
 [node name="Send" type="Button" parent="BgPanel/Margin/VBox/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 0)
+custom_minimum_size = Vector2(144, 0)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"FilledButton"
 text = "Send Report"
 
+[node name="Preview" type="Button" parent="BgPanel/Margin/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(144, 0)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "View details"
+
 [node name="Discard" type="Button" parent="BgPanel/Margin/VBox/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 0)
+custom_minimum_size = Vector2(144, 0)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 text = "Discard"
 
 [node name="Refresh" type="Button" parent="BgPanel/Margin/VBox/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 0)
+custom_minimum_size = Vector2(144, 0)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 text = "Refresh"
+
+[node name="Details" type="AcceptDialog" parent="."]
+unique_name_in_owner = true
+title = "Report details"
+size = Vector2i(550, 380)
+ok_button_text = "Close"
+
+[node name="Contents" type="TextEdit" parent="Details"]
+unique_name_in_owner = true
+editable = false
+wrap_mode = 1

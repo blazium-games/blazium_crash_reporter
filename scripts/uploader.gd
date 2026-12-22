@@ -1,5 +1,22 @@
 extends RefCounted
 
+const OFFICIAL_ENDPOINT := "https://api.blazium.online/api/v1/public/crashes"
+const OFFICIAL_APPS := {
+	"5372c6e5-68ec-4251-938b-16b21258f34c": "Blazium Editor",
+	"3bc330b6-0395-4c1b-a4f1-62559c174ed5": "Blazium Hub",
+	"6cc5f730-34ed-4ba2-aaec-77a1197fdb25": "Blazium Games Launcher",
+}
+
+
+static func accepts_report_code(endpoint: String, app_id: String) -> bool:
+	return endpoint == OFFICIAL_ENDPOINT and OFFICIAL_APPS.has(app_id)
+
+
+static func valid_build(build: String) -> bool:
+	var pattern := RegEx.create_from_string("^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
+	return pattern.search(build) != null and not build.contains("\n")
+
+
 static func is_blazium_games_endpoint(endpoint: String) -> bool:
 	var low := endpoint.strip_edges().to_lower()
 	return low.contains("/api/v1/public/crashes")
@@ -13,8 +30,22 @@ static func upload(
 	report_id: String,
 	include_attachments: bool,
 	user_message: String,
-	anonymous: bool
+	anonymous: bool,
+	report_code: String = ""
 ) -> Error:
+	if app_id.contains("\r") or app_id.contains("\n") or build_id.contains("\r") or build_id.contains("\n"):
+		return ERR_INVALID_PARAMETER
+	if OFFICIAL_APPS.has(app_id) and not accepts_report_code(endpoint, app_id):
+		return ERR_UNAUTHORIZED
+	# Credentials must never be forwarded to a custom URL or a redirect.
+	if not report_code.is_empty():
+		if not accepts_report_code(endpoint, app_id) or not valid_build(build_id) or report_code.length() > 1024:
+			return ERR_UNAUTHORIZED
+		var pattern := RegEx.create_from_string("^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$")
+		if pattern.search(report_code) == null or report_code.contains("\n"):
+			return ERR_UNAUTHORIZED
+	elif accepts_report_code(endpoint, app_id):
+		return ERR_UNAUTHORIZED
 	var dump_path := crash_dir.path_join(report_id + ".dmp")
 	var dump := PackedByteArray()
 	if include_attachments:
@@ -28,12 +59,65 @@ static func upload(
 	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous)
 	var log_bytes := PackedByteArray()
 	if include_attachments:
-		log_bytes = _read_log_bytes(crash_dir)
+		log_bytes = _read_log_bytes(crash_dir, report_id)
 
 	if is_blazium_games_endpoint(endpoint):
-		return await _upload_two_step(endpoint, app_id, build_id, crash_dir, report_id, metadata, dump, log_bytes)
+		return await _upload_two_step(endpoint, app_id, build_id, crash_dir, report_id, metadata, dump, log_bytes, report_code)
 
 	return await _upload_multipart_legacy(endpoint, app_id, build_id, crash_dir, report_id, include_attachments, metadata, dump, log_bytes)
+
+
+static func _report_payload(metadata: String, app_id: String, has_dump: bool, has_log: bool) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(metadata)
+	var payload: Dictionary = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+	payload["has_dump"] = has_dump
+	payload["has_log"] = has_log
+	if not app_id.is_empty():
+		payload["game_id"] = app_id
+
+	# Crash files from older Windows builds can have malformed local paths.
+	# Only supply the local target when the original metadata is missing.
+	payload.erase("dump_path")
+	if not payload.get("os", ""):
+		payload["os"] = OS.get_name()
+	if not payload.get("arch", ""):
+		payload["arch"] = Engine.get_architecture_name()
+	if not payload.has("channel") and OFFICIAL_APPS.has(app_id):
+		match str(payload.get("build_channel", "")):
+			"release", "stable":
+				payload["channel"] = "stable"
+			"prerelease", "beta":
+				payload["channel"] = "beta"
+			"nightly":
+				payload["channel"] = "nightly"
+	return payload
+
+
+static func report_preview(
+	endpoint: String, app_id: String, build_id: String,
+	crash_dir: String, report_id: String,
+	attachments: bool, user_message: String, anonymous: bool
+) -> String:
+	var meta_path := crash_dir.path_join(report_id + ".json")
+	var metadata := FileAccess.get_file_as_string(meta_path) if FileAccess.file_exists(meta_path) else "{}"
+	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous)
+	var log_bytes := _read_log_bytes(crash_dir, report_id) if attachments else PackedByteArray()
+	var dump_path := crash_dir.path_join(report_id + ".dmp")
+	var dump := FileAccess.open(dump_path, FileAccess.READ) if attachments else null
+	var size := dump.get_length() if dump else 0
+	var destination := endpoint.split("?")[0].split("#")[0]
+	var result := "Destination: %s\nApp: %s\nBuild: %s\n" % [destination, app_id, build_id]
+	result += "Memory dump: %s\nLog: %s\n\n" % [
+		("%s.dmp (%d bytes)" % [report_id, size]) if size else "Excluded",
+		("%s.log (%d bytes)" % [report_id, log_bytes.size()]) if not log_bytes.is_empty() else "Excluded",
+	]
+	if is_blazium_games_endpoint(endpoint):
+		result += JSON.stringify(_report_payload(metadata, app_id, size > 0, not log_bytes.is_empty()), "  ")
+	else:
+		result += metadata
+	if not log_bytes.is_empty():
+		result += "\n\nLog after redaction:\n" + log_bytes.get_string_from_utf8()
+	return result
 
 
 static func _upload_two_step(
@@ -44,15 +128,10 @@ static func _upload_two_step(
 	report_id: String,
 	metadata: String,
 	dump: PackedByteArray,
-	log_bytes: PackedByteArray
+	log_bytes: PackedByteArray,
+	report_code: String
 ) -> Error:
-	var parsed: Variant = JSON.parse_string(metadata)
-	var payload: Dictionary = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
-	payload["has_dump"] = not dump.is_empty()
-	payload["has_log"] = not log_bytes.is_empty()
-	if not app_id.is_empty() and not payload.has("game_id"):
-		payload["game_id"] = app_id
-
+	var payload := _report_payload(metadata, app_id, not dump.is_empty(), not log_bytes.is_empty())
 	var body_bytes := JSON.stringify(payload).to_utf8_buffer()
 	var headers := PackedStringArray([
 		"Content-Type: application/json",
@@ -61,8 +140,14 @@ static func _upload_two_step(
 		"X-App-Id: %s" % app_id,
 		"X-Build-Id: %s" % build_id,
 	])
+	if not report_code.is_empty():
+		headers.append("X-Crash-Authorization: %s" % report_code)
 	var resp := await _http_send(endpoint, headers, HTTPClient.METHOD_POST, body_bytes)
 	var code: int = int(resp.get("code", 0))
+	if code == 401 or code == 409:
+		return ERR_UNAUTHORIZED
+	if code == 429:
+		return ERR_BUSY
 	if code < 200 or code >= 300:
 		return FAILED
 
@@ -73,38 +158,31 @@ static func _upload_two_step(
 		var inner: Variant = resp_json.get("data", resp_json)
 		if typeof(inner) == TYPE_DICTIONARY:
 			data = inner
-	var uploads: Variant = data.get("uploads", {})
-	if typeof(uploads) == TYPE_DICTIONARY:
-		if not dump.is_empty() and uploads.has("dump"):
-			var dump_info: Variant = uploads["dump"]
-			if typeof(dump_info) == TYPE_DICTIONARY:
-				var dump_url := str(dump_info.get("url", "")).strip_edges()
-				if not dump_url.is_empty():
-					var put_res := await _http_send(
-						dump_url,
-						PackedStringArray(["Content-Type: application/octet-stream", "User-Agent: BlaziumCrashReporter/official"]),
-						HTTPClient.METHOD_PUT,
-						dump
-					)
-					if int(put_res.get("code", 0)) < 200 or int(put_res.get("code", 0)) >= 300:
-						return FAILED
-		if not log_bytes.is_empty() and uploads.has("log"):
-			var log_info: Variant = uploads["log"]
-			if typeof(log_info) == TYPE_DICTIONARY:
-				var log_url := str(log_info.get("url", "")).strip_edges()
-				if not log_url.is_empty():
-					await _http_send(
-						log_url,
-						PackedStringArray(["Content-Type: text/plain", "User-Agent: BlaziumCrashReporter/official"]),
-						HTTPClient.METHOD_PUT,
-						log_bytes
-					)
-
+	# A successful POST has consumed the one-time grant, even when the
+	# attachment quota was reached. Do not create a duplicate report.
 	var state := FileAccess.open(crash_dir.path_join(report_id + ".state"), FileAccess.WRITE)
 	if state:
 		state.store_string("submitted")
 		state.close()
-	return OK
+	var uploads: Variant = data.get("uploads", {})
+	var complete := true
+	for kind in ["dump", "log"]:
+		var bytes := dump if kind == "dump" else log_bytes
+		if bytes.is_empty():
+			continue
+		var info: Variant = uploads.get(kind) if typeof(uploads) == TYPE_DICTIONARY else null
+		var url := str(info.get("url", "")).strip_edges() if typeof(info) == TYPE_DICTIONARY else ""
+		if url.is_empty() or (accepts_report_code(endpoint, app_id) and not url.begins_with("https://uploader.blazium.online/api/v1/public/crash/")):
+			complete = false
+			continue
+		var content_type := "application/octet-stream" if kind == "dump" else "text/plain"
+		var put := await _http_send(url, PackedStringArray([
+			"Content-Type: " + content_type, "User-Agent: BlaziumCrashReporter/official"
+		]), HTTPClient.METHOD_PUT, bytes)
+		var put_code := int(put.get("code", 0))
+		if put_code < 200 or put_code >= 300:
+			complete = false
+	return OK if complete else ERR_FILE_CANT_WRITE
 
 
 static func _upload_multipart_legacy(
@@ -146,6 +224,8 @@ static func _upload_multipart_legacy(
 
 static func _http_send(url: String, headers: PackedStringArray, method: HTTPClient.Method, body: PackedByteArray) -> Dictionary:
 	var http := HTTPRequest.new()
+	http.max_redirects = 0
+	http.timeout = 30.0
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child.call_deferred(http)
 	while not http.is_inside_tree():
@@ -171,18 +251,30 @@ static func _fill_report_fields(metadata: String, app_id: String, build_id: Stri
 	return JSON.stringify(meta)
 
 
-static func _read_log_bytes(crash_dir: String) -> PackedByteArray:
-	var names := PackedStringArray(["godot.log", "blazium.log"])
-	var dirs := PackedStringArray([
-		crash_dir.get_base_dir().path_join("logs"),
-		OS.get_user_data_dir().path_join("logs"),
-	])
-	for dir_path in dirs:
-		for name in names:
-			var log_path: String = dir_path.path_join(name)
-			if FileAccess.file_exists(log_path):
-				return FileAccess.get_file_as_bytes(log_path)
-	return PackedByteArray()
+static func _read_log_bytes(crash_dir: String, report_id: String) -> PackedByteArray:
+	# Never send the reporter's own log or a new session's log.
+	var path := crash_dir.path_join(report_id + ".log")
+	if not FileAccess.file_exists(path):
+		return PackedByteArray()
+	var file := FileAccess.open(path, FileAccess.READ)
+	if not file:
+		return PackedByteArray()
+	file.seek(maxi(0, file.get_length() - 65536))
+	var text := file.get_buffer(65536).get_string_from_utf8()
+	# Match the service's bug-log redactions before any network request.
+	for pattern in [
+		r"eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}(?:\.[A-Za-z0-9_\-]*)?",
+		r"\bbgames_[A-Za-z0-9_\-]+",
+		r"(?i)[?&](?:t|s|token)=[^&\s]+",
+		r"\b7656119\d{10}\b",
+		r'(?i)"?discord_id"?\s*[:=]\s*"?[^"\s,&]+',
+		r"(?i)bearer\s+[A-Za-z0-9._\-+/=]{8,}",
+		r"(?i)(?:api[_-]?key|x-api-key|x-crash-authorization|x-ingest-secret)\s*[:=]\s*\S+",
+		r"(?i)(?:session|connect\.sid|auth_token|jwt)=[^;\s]+",
+		r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}",
+	]:
+		text = RegEx.create_from_string(pattern).sub(text, "<redacted>", true)
+	return text.to_utf8_buffer()
 
 
 static func _part_text(boundary: String, name: String, content_type: String, text: String) -> PackedByteArray:
