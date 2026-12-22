@@ -31,7 +31,8 @@ static func upload(
 	include_attachments: bool,
 	user_message: String,
 	anonymous: bool,
-	report_code: String = ""
+	report_code: String = "",
+	include_preview: bool = false
 ) -> Error:
 	if app_id.contains("\r") or app_id.contains("\n") or build_id.contains("\r") or build_id.contains("\n"):
 		return ERR_INVALID_PARAMETER
@@ -48,7 +49,7 @@ static func upload(
 		return ERR_UNAUTHORIZED
 	var dump_path := crash_dir.path_join(report_id + ".dmp")
 	var dump := PackedByteArray()
-	if include_attachments:
+	if include_attachments and not report_id.begins_with("script-"):
 		if not FileAccess.file_exists(dump_path):
 			return ERR_FILE_NOT_FOUND
 		dump = FileAccess.get_file_as_bytes(dump_path)
@@ -56,7 +57,7 @@ static func upload(
 	var meta_path := crash_dir.path_join(report_id + ".json")
 	if FileAccess.file_exists(meta_path):
 		metadata = FileAccess.get_file_as_string(meta_path)
-	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous)
+	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous, include_preview)
 	var log_bytes := PackedByteArray()
 	if include_attachments:
 		log_bytes = _read_log_bytes(crash_dir, report_id)
@@ -96,14 +97,14 @@ static func _report_payload(metadata: String, app_id: String, has_dump: bool, ha
 static func report_preview(
 	endpoint: String, app_id: String, build_id: String,
 	crash_dir: String, report_id: String,
-	attachments: bool, user_message: String, anonymous: bool
+	attachments: bool, user_message: String, anonymous: bool, include_preview: bool = false
 ) -> String:
 	var meta_path := crash_dir.path_join(report_id + ".json")
 	var metadata := FileAccess.get_file_as_string(meta_path) if FileAccess.file_exists(meta_path) else "{}"
-	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous)
+	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous, include_preview)
 	var log_bytes := _read_log_bytes(crash_dir, report_id) if attachments else PackedByteArray()
 	var dump_path := crash_dir.path_join(report_id + ".dmp")
-	var dump := FileAccess.open(dump_path, FileAccess.READ) if attachments else null
+	var dump := FileAccess.open(dump_path, FileAccess.READ) if attachments and FileAccess.file_exists(dump_path) else null
 	var size := dump.get_length() if dump else 0
 	var destination := endpoint.split("?")[0].split("#")[0]
 	var result := "Destination: %s\nApp: %s\nBuild: %s\n" % [destination, app_id, build_id]
@@ -111,10 +112,16 @@ static func report_preview(
 		("%s.dmp (%d bytes)" % [report_id, size]) if size else "Excluded",
 		("%s.log (%d bytes)" % [report_id, log_bytes.size()]) if not log_bytes.is_empty() else "Excluded",
 	]
+	if include_preview:
+		var preview: Dictionary = JSON.parse_string(metadata)
+		var details: Variant = preview.get("metadata")
+		if typeof(details) == TYPE_DICTIONARY and details.has("preview_jpeg"):
+			details["preview_jpeg"] = "Game viewport image shown above"
+		metadata = JSON.stringify(preview)
 	if is_blazium_games_endpoint(endpoint):
 		result += JSON.stringify(_report_payload(metadata, app_id, size > 0, not log_bytes.is_empty()), "  ")
 	else:
-		result += metadata
+		result += JSON.stringify(JSON.parse_string(metadata), "  ")
 	if not log_bytes.is_empty():
 		result += "\n\nLog after redaction:\n" + log_bytes.get_string_from_utf8()
 	return result
@@ -239,7 +246,7 @@ static func _http_send(url: String, headers: PackedStringArray, method: HTTPClie
 	return {"code": int(result[1]), "body": result[3]}
 
 
-static func _fill_report_fields(metadata: String, app_id: String, build_id: String, user_message: String, anonymous: bool) -> String:
+static func _fill_report_fields(metadata: String, app_id: String, build_id: String, user_message: String, anonymous: bool, include_preview: bool = false) -> String:
 	var parsed: Variant = JSON.parse_string(metadata)
 	var meta: Dictionary = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 	if String(meta.get("app_id", "")).is_empty() and not app_id.is_empty():
@@ -248,6 +255,11 @@ static func _fill_report_fields(metadata: String, app_id: String, build_id: Stri
 		meta["build_id"] = build_id
 	meta["user_message"] = user_message
 	meta["anonymous"] = anonymous
+	var details: Variant = meta.get("metadata")
+	if typeof(details) == TYPE_DICTIONARY:
+		if not include_preview or details.get("kind") not in ["script_error", "hang"]:
+			details.erase("preview_jpeg")
+			details.erase("scene_tree")
 	return JSON.stringify(meta)
 
 

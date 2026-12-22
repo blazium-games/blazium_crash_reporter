@@ -70,7 +70,7 @@ horizontal_alignment = 1
 [node name="Consent" type="Label" parent="BgPanel/Margin/VBox"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-text = "A crash dump was saved on this device. Nothing is uploaded until you confirm."
+text = "A report was saved on this device. Nothing is uploaded until you confirm."
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -111,6 +111,14 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_default_cursor_shape = 2
 text = "Include dump and available log (may contain personal information)"
+flat = true
+
+[node name="IncludePreview" type="CheckBox" parent="BgPanel/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "Include scene outline or image, if available"
 flat = true
 
 [node name="Approval" type="VBoxContainer" parent="BgPanel/Margin/VBox"]
@@ -187,7 +195,20 @@ title = "Report details"
 size = Vector2i(550, 380)
 ok_button_text = "Close"
 
-[node name="Contents" type="TextEdit" parent="Details"]
+[node name="PreviewBody" type="VBoxContainer" parent="Details"]
+layout_mode = 2
+
+[node name="ImagePreview" type="TextureRect" parent="Details/PreviewBody"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 115)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Contents" type="TextEdit" parent="Details/PreviewBody"]
+size_flags_vertical = 3
+layout_mode = 2
 unique_name_in_owner = true
 editable = false
 wrap_mode = 1
