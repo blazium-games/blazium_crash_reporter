@@ -74,6 +74,12 @@ func _parse_args() -> void:
 func _refresh() -> void:
 	reports.clear()
 	reports_list.clear()
+	%Approval.hide()
+	%IncludePreview.hide()
+	%IncludePreview.button_pressed = false
+	%Code.clear()
+	include_attachments.button_pressed = false
+	user_message.clear()
 	var dir := DirAccess.open(crash_dir)
 	if dir == null:
 		status.text = "Crash directory not found: %s" % crash_dir
@@ -81,7 +87,8 @@ func _refresh() -> void:
 	dir.list_dir_begin()
 	var fname := dir.get_next()
 	while fname != "":
-		if not dir.current_is_dir() and fname.get_extension().to_lower() == "dmp":
+		var script_report := fname.begins_with("script-") and fname.get_extension() == "script"
+		if not dir.current_is_dir() and (fname.get_extension().to_lower() == "dmp" or script_report):
 			var id := fname.get_basename()
 			var dump_path := crash_dir.path_join(fname)
 			var meta := {}
@@ -96,12 +103,14 @@ func _refresh() -> void:
 				state = FileAccess.get_file_as_string(state_path).strip_edges()
 			if state != "submitted":
 				reports.append({"id": id, "dump_path": dump_path, "metadata": meta, "state": state})
-				reports_list.add_item("%s (%s)" % [id, state])
+				var details: Variant = meta.get("metadata")
+				var label := "Script error" if script_report else "Crash"
+				if typeof(details) == TYPE_DICTIONARY and details.get("kind") == "hang":
+					label = "Freeze"
+				reports_list.add_item("%s · %s (%s)" % [label, id, state])
 		fname = dir.get_next()
 	dir.list_dir_end()
 	if reports.is_empty():
-		%Approval.visible = false
-		%Code.clear()
 		status.text = "No pending crash reports."
 		return
 	var select := 0
@@ -118,6 +127,10 @@ func _refresh() -> void:
 func _on_selected(_index: int) -> void:
 	%Code.clear()
 	include_attachments.button_pressed = false
+	include_attachments.disabled = _selected_id().begins_with("script-")
+	var details := _preview_fields()
+	%IncludePreview.button_pressed = false
+	%IncludePreview.visible = details.has("scene_tree") or details.has("preview_jpeg")
 	user_message.clear()
 	var identity := _resolved_identity()
 	var app: String = identity.app_id
@@ -165,15 +178,35 @@ func _resolved_identity() -> Dictionary:
 	return {"app_id": send_app, "build_id": send_build, "endpoint": send_endpoint}
 
 
+func _preview_fields() -> Dictionary:
+	var meta: Dictionary = _selected_row().get("metadata", {})
+	var details: Variant = meta.get("metadata")
+	if typeof(details) == TYPE_DICTIONARY and details.get("kind") in ["script_error", "hang"]:
+		return details
+	return {}
+
+
 func _on_preview() -> void:
 	var id := _selected_id()
 	if id.is_empty():
 		status.text = "Select a report first."
 		return
 	var identity := _resolved_identity()
+	%ImagePreview.hide()
+	%ImagePreview.texture = null
+	var fields := _preview_fields()
+	var jpeg := str(fields.get("preview_jpeg", ""))
+	if %IncludePreview.button_pressed and not jpeg.is_empty():
+		var image := Image.new()
+		if jpeg.length() > 4000 or image.load_jpg_from_buffer(Marshalls.base64_to_raw(jpeg)) != OK:
+			%IncludePreview.button_pressed = false
+			status.text = "Could not preview the image. The image and scene outline are excluded."
+		else:
+			%ImagePreview.texture = ImageTexture.create_from_image(image)
+			%ImagePreview.show()
 	%Contents.text = Uploader.report_preview(
 		identity.endpoint, identity.app_id, identity.build_id, crash_dir, id,
-		include_attachments.button_pressed, user_message.text.strip_edges(), send_anonymous.button_pressed
+		include_attachments.button_pressed, user_message.text.strip_edges(), send_anonymous.button_pressed, %IncludePreview.button_pressed
 	)
 	%Contents.scroll_vertical = 0
 	%Details.popup_centered_ratio(0.86)
@@ -183,7 +216,7 @@ func _on_discard() -> void:
 	var id := _selected_id()
 	if id.is_empty():
 		return
-	for ext in [".dmp", ".json", ".state", ".log"]:
+	for ext in [".dmp", ".script", ".json", ".state", ".log"]:
 		var path := crash_dir.path_join(id + ext)
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
@@ -226,12 +259,14 @@ func _on_send() -> void:
 		include_attachments.button_pressed,
 		user_message.text.strip_edges(),
 		send_anonymous.button_pressed,
-		report_code
+		report_code,
+		%IncludePreview.button_pressed
 	)
 	%Send.disabled = false
 	%Discard.disabled = false
 	%Refresh.disabled = false
-	%Code.clear()
+	if err == OK or err == ERR_FILE_CANT_WRITE or err == ERR_UNAUTHORIZED:
+		%Code.clear()
 	if err == OK or err == ERR_FILE_CANT_WRITE:
 		user_message.clear()
 		_refresh()
