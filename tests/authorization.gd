@@ -50,7 +50,17 @@ func _test() -> void:
 	var result := await Uploader.upload("https://example.invalid/api/v1/public/crashes", HUB, "0.1", folder, REPORT, false, "", true, "abc.def.ghi")
 	_check(result == ERR_UNAUTHORIZED, "A custom endpoint may never receive a code")
 	_check(not Uploader.valid_build("broken\nheader"), "Refuse invalid build header")
-	_check(not Uploader.accepts_report_code(Uploader.OFFICIAL_ENDPOINT, "other"), "No third-party app")
+	_check(not Uploader.accepts_report_code(Uploader.OFFICIAL_ENDPOINT, "other"), "No arbitrary project slug")
+	var game := "11111111-1111-4111-8111-111111111111"
+	var platform := {"os": "Windows", "arch": "x86_64", "build_channel": "release", "note": "private-contents"}
+	var link := Uploader.approval_url(Uploader.OFFICIAL_ENDPOINT, game, "0.1.0", platform)
+	_check(link == "https://blazium.games/crash-approval?app=" + game + "&build=0.1.0&purpose=game_report&os=Windows&arch=x86_64&channel=stable", "Only the target enters a game approval link")
+	_check(Uploader.approval_url(Uploader.OFFICIAL_ENDPOINT, game, "0.1.0", {}).is_empty(), "Require the game channel")
+	_check(Uploader.approval_url("https://example.invalid", game, "0.1.0", platform).is_empty(), "No browser delegation for a custom endpoint")
+	platform["channel"] = "stable&scope=editor_test"
+	_check(Uploader.approval_url(Uploader.OFFICIAL_ENDPOINT, game, "0.1.0", platform).is_empty(), "Reject invalid platform fields")
+	result = await Uploader.upload("https://example.invalid/api/v1/public/crashes", game, "0.1.0", folder, REPORT, false, "", true, "abc.def.ghi")
+	_check(result == ERR_UNAUTHORIZED, "A game approval cannot leave the platform")
 	main.app_id = "other"
 	_check(main._resolved_identity().app_id.is_empty(), "Reject relabelled reports")
 	var safe := Uploader._read_log_bytes(folder, REPORT).get_string_from_utf8()

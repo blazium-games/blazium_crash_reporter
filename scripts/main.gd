@@ -135,11 +135,13 @@ func _on_selected(_index: int) -> void:
 	var identity := _resolved_identity()
 	var app: String = identity.app_id
 	var build: String = identity.build_id
-	var approved_host := Uploader.accepts_report_code(identity.endpoint, app) and Uploader.valid_build(build)
-	%Approval.visible = approved_host
-	if approved_host:
-		%Release.text = "%s  ·  Build %s" % [Uploader.OFFICIAL_APPS[app], build]
-		%Authorize.uri = "https://blazium.games/crash-approval?app=%s&build=%s" % [app.uri_encode(), build.uri_encode()]
+	var approval := Uploader.approval_url(identity.endpoint, app, build, _selected_row().get("metadata", {}))
+	%Approval.visible = not approval.is_empty()
+	%Authorize.uri = approval
+	if not approval.is_empty():
+		var recipient := str(Uploader.OFFICIAL_APPS.get(app, "Game " + app))
+		%Release.text = "%s  ·  Build %s" % [recipient, build]
+		%Release.tooltip_text = %Release.text
 
 
 func _selected_row() -> Dictionary:
@@ -241,6 +243,9 @@ func _on_send() -> void:
 		return
 	var report_code := ""
 	if Uploader.accepts_report_code(url, send_app):
+		if %Authorize.uri.is_empty():
+			status.text = "The platform or release channel is missing. Check the registered game build."
+			return
 		report_code = %Code.text.strip_edges()
 		if report_code.is_empty():
 			status.text = "Select Get report code, authorize in your browser, then paste the code here."
@@ -265,7 +270,7 @@ func _on_send() -> void:
 	%Send.disabled = false
 	%Discard.disabled = false
 	%Refresh.disabled = false
-	if err == OK or err == ERR_FILE_CANT_WRITE or err == ERR_UNAUTHORIZED:
+	if err == OK or err == ERR_FILE_CANT_WRITE or err == ERR_UNAUTHORIZED or err == ERR_UNAVAILABLE:
 		%Code.clear()
 	if err == OK or err == ERR_FILE_CANT_WRITE:
 		user_message.clear()
@@ -276,6 +281,8 @@ func _on_send() -> void:
 	else:
 		if err == ERR_UNAUTHORIZED and Uploader.accepts_report_code(url, send_app):
 			status.text = "This code is invalid, expired or already used. Get a new report code and try again."
+		elif err == ERR_UNAVAILABLE:
+			status.text = "Check that player reporting is enabled for this build, then get a new code."
 		elif err == ERR_BUSY:
 			status.text = "Too many reports. Your report is saved. Please try again later."
 		else:

@@ -9,7 +9,28 @@ const OFFICIAL_APPS := {
 
 
 static func accepts_report_code(endpoint: String, app_id: String) -> bool:
-	return endpoint == OFFICIAL_ENDPOINT and OFFICIAL_APPS.has(app_id)
+	if endpoint != OFFICIAL_ENDPOINT:
+		return false
+	if OFFICIAL_APPS.has(app_id):
+		return true
+	var pattern := RegEx.create_from_string("^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$")
+	return app_id.length() == 36 and pattern.search(app_id) != null
+
+
+static func approval_url(endpoint: String, app: String, build: String, metadata: Dictionary) -> String:
+	if not accepts_report_code(endpoint, app) or not valid_build(build):
+		return ""
+	var base := "https://blazium.games/crash-approval?app=%s&build=%s" % [app.uri_encode(), build.uri_encode()]
+	if OFFICIAL_APPS.has(app):
+		return base
+	var payload := _report_payload(JSON.stringify(metadata), app, false, false)
+	var url := base + "&purpose=game_report"
+	for key in ["os", "arch", "channel"]:
+		var field := str(payload.get(key, ""))
+		if field.length() > 32 or not valid_build(field):
+			return ""
+		url += "&%s=%s" % [key, field.uri_encode()]
+	return url
 
 
 static func valid_build(build: String) -> bool:
@@ -83,7 +104,7 @@ static func _report_payload(metadata: String, app_id: String, has_dump: bool, ha
 		payload["os"] = OS.get_name()
 	if not payload.get("arch", ""):
 		payload["arch"] = Engine.get_architecture_name()
-	if not payload.has("channel") and OFFICIAL_APPS.has(app_id):
+	if not payload.has("channel") and accepts_report_code(OFFICIAL_ENDPOINT, app_id):
 		match str(payload.get("build_channel", "")):
 			"release", "stable":
 				payload["channel"] = "stable"
@@ -151,6 +172,8 @@ static func _upload_two_step(
 		headers.append("X-Crash-Authorization: %s" % report_code)
 	var resp := await _http_send(endpoint, headers, HTTPClient.METHOD_POST, body_bytes)
 	var code: int = int(resp.get("code", 0))
+	if code == 403 and not report_code.is_empty():
+		return ERR_UNAVAILABLE
 	if code == 401 or code == 409:
 		return ERR_UNAUTHORIZED
 	if code == 429:
