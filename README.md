@@ -23,8 +23,9 @@ It runs on Windows and Linux, 64-bit and 32-bit, and is built from the same engi
 
 - **See every waiting report.** The list shows each crash that has not been sent yet. Pick one to send, or Discard it.
 - **Say what happened.** The "What happened?" box goes along with the report, so you get the player's own words next to the stack.
+- **Send without an account.** There is no sign-in and no code. The app ID and build ID say which game and build crashed.
 - **Choose what to share.** "Include dump and logs" sends the crash dump and the game's log. "Send anonymously" marks the report as anonymous.
-- **Know it worked.** After sending, the report leaves the list and the window shows its report id, which the player can quote to you.
+- **Know it worked.** After sending, the report leaves the list. If its files could not be sent, or your game is not taking reports, the window says so and keeps the report on the computer.
 - **Read your privacy policy.** Pass `--privacy-url` and a "Privacy policy" link shows at the top.
 
 <table>
@@ -48,7 +49,7 @@ The details, including how the editor finds the reporter, are in the reference b
 
 ## Where reports go
 
-The reporter sends to the endpoint you set. When the endpoint is a Blazium Games crash address (one with `/api/v1/public/crashes`), it uses the two-step upload: it sends the report first, then the dump and log to the upload links it gets back. For any other address it sends everything in one multipart request, the format the Blazium crash reporter server accepts.
+The reporter sends to the endpoint you set. If you set none, it uses the Blazium Games address, `https://api.blazium.online/api/v1/public/crashes`. For Blazium Games, use the app ID and build ID shown on your project's Builds page, or the version you registered for that build. A report for an unknown app ID or build is refused. When the endpoint is a Blazium Games crash address (one with `/api/v1/public/crashes`), it uses the two-step upload: it sends the report first, then the dump and log to the upload links it gets back. A retry carries the same report ID, so it does not create a second report. For any other address it sends everything in one multipart request, the format the Blazium crash reporter server accepts.
 
 ---
 

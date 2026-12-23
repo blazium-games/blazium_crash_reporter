@@ -121,34 +121,6 @@ mouse_default_cursor_shape = 2
 text = "Include scene outline or image, if available"
 flat = true
 
-[node name="Approval" type="VBoxContainer" parent="BgPanel/Margin/VBox"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-
-[node name="Release" type="Label" parent="BgPanel/Margin/VBox/Approval"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 3
-
-[node name="Row" type="HBoxContainer" parent="BgPanel/Margin/VBox/Approval"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Authorize" type="LinkButton" parent="BgPanel/Margin/VBox/Approval/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Get report code"
-tooltip_text = "Authorize a single report on blazium.games using your verified account."
-
-[node name="Code" type="LineEdit" parent="BgPanel/Margin/VBox/Approval/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-secret = true
-max_length = 1024
-placeholder_text = "Paste the one-time code here"
-
 [node name="Status" type="Label" parent="BgPanel/Margin/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)
