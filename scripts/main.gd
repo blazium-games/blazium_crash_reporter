@@ -74,10 +74,8 @@ func _parse_args() -> void:
 func _refresh() -> void:
 	reports.clear()
 	reports_list.clear()
-	%Approval.hide()
 	%IncludePreview.hide()
 	%IncludePreview.button_pressed = false
-	%Code.clear()
 	include_attachments.button_pressed = false
 	user_message.clear()
 	var dir := DirAccess.open(crash_dir)
@@ -125,21 +123,12 @@ func _refresh() -> void:
 
 
 func _on_selected(_index: int) -> void:
-	%Code.clear()
 	include_attachments.button_pressed = false
 	include_attachments.disabled = _selected_id().begins_with("script-")
 	var details := _preview_fields()
 	%IncludePreview.button_pressed = false
 	%IncludePreview.visible = details.has("scene_tree") or details.has("preview_jpeg")
 	user_message.clear()
-	var identity := _resolved_identity()
-	var app: String = identity.app_id
-	var build: String = identity.build_id
-	var approved_host := Uploader.accepts_report_code(identity.endpoint, app) and Uploader.valid_build(build)
-	%Approval.visible = approved_host
-	if approved_host:
-		%Release.text = "%s  ·  Build %s" % [Uploader.OFFICIAL_APPS[app], build]
-		%Authorize.uri = "https://blazium.games/crash-approval?app=%s&build=%s" % [app.uri_encode(), build.uri_encode()]
 
 
 func _selected_row() -> Dictionary:
@@ -173,7 +162,8 @@ func _resolved_identity() -> Dictionary:
 	if send_endpoint.is_empty():
 		send_endpoint = String(meta.get("endpoint", "")).strip_edges()
 	# Windows starts the reporter directly from Breakpad without --endpoint.
-	if send_endpoint.is_empty() and Uploader.OFFICIAL_APPS.has(send_app):
+	# A project that sets no address of its own reports to Blazium Games.
+	if send_endpoint.is_empty() and not send_app.is_empty():
 		send_endpoint = Uploader.OFFICIAL_ENDPOINT
 	return {"app_id": send_app, "build_id": send_build, "endpoint": send_endpoint}
 
@@ -233,24 +223,17 @@ func _on_send() -> void:
 	var url: String = identity["endpoint"]
 	var send_app: String = identity["app_id"]
 	var send_build: String = identity["build_id"]
-	if url.is_empty() or send_app.is_empty() or send_build.is_empty() or (Uploader.accepts_report_code(url, send_app) and not Uploader.valid_build(send_build)):
-		status.text = "This report cannot be sent. The application identity is missing."
+	if url.is_empty() or not Uploader.valid_identity(send_app, send_build):
+		status.text = "This report cannot be sent. Its app ID or build ID is missing or not valid."
 		return
-	if Uploader.OFFICIAL_APPS.has(send_app) and not Uploader.accepts_report_code(url, send_app):
+	if Uploader.OFFICIAL_APPS.has(send_app) and url != Uploader.OFFICIAL_ENDPOINT:
 		status.text = "This destination cannot accept official reports. Check your application configuration."
 		return
-	var report_code := ""
-	if Uploader.accepts_report_code(url, send_app):
-		report_code = %Code.text.strip_edges()
-		if report_code.is_empty():
-			status.text = "Select Get report code, authorize in your browser, then paste the code here."
-			%Code.grab_focus()
-			return
 	%Send.disabled = true
 	%Discard.disabled = true
 	%Refresh.disabled = true
 	status.text = "Uploading report..."
-	var err := await Uploader.upload(
+	var result := await Uploader.upload(
 		url,
 		send_app,
 		send_build,
@@ -259,24 +242,29 @@ func _on_send() -> void:
 		include_attachments.button_pressed,
 		user_message.text.strip_edges(),
 		send_anonymous.button_pressed,
-		report_code,
 		%IncludePreview.button_pressed
 	)
 	%Send.disabled = false
 	%Discard.disabled = false
 	%Refresh.disabled = false
-	if err == OK or err == ERR_FILE_CANT_WRITE or err == ERR_UNAUTHORIZED:
-		%Code.clear()
-	if err == OK or err == ERR_FILE_CANT_WRITE:
-		user_message.clear()
+	# The list is read again, so a report whose files are still waiting stays on it.
+	if result in [Uploader.Result.SENT, Uploader.Result.FILES_WAITING, Uploader.Result.FILES_REFUSED]:
+		report_id = id
 		_refresh()
-		status.text = "Thank you. Your report has been sent."
-		if err == ERR_FILE_CANT_WRITE:
-			status.text = "Report received. Some attachments could not be uploaded. Local copies are still available."
-	else:
-		if err == ERR_UNAUTHORIZED and Uploader.accepts_report_code(url, send_app):
-			status.text = "This code is invalid, expired or already used. Get a new report code and try again."
-		elif err == ERR_BUSY:
+	match result:
+		Uploader.Result.SENT:
+			status.text = "Thank you. Your report has been sent."
+		Uploader.Result.FILES_WAITING:
+			status.text = "Your report arrived, but its files did not. They are still saved here. To try again, include them and send the report again."
+		Uploader.Result.FILES_REFUSED:
+			status.text = "Your report arrived. This game cannot take more files today. They are still saved here, so you can send them tomorrow."
+		Uploader.Result.UNKNOWN_BUILD:
+			status.text = "This app ID or build is not registered, so the report was not accepted. It is still saved here."
+		Uploader.Result.PAUSED:
+			status.text = "This project is not taking crash reports right now. Your report is still saved here."
+		Uploader.Result.BUSY:
 			status.text = "Too many reports. Your report is saved. Please try again later."
-		else:
+		Uploader.Result.MISSING_FILE:
+			status.text = "The crash dump could not be found. To send the report without it, turn off the dump and log."
+		_:
 			status.text = "Upload failed. Your report is saved. Check your connection and try again."

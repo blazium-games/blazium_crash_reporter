@@ -3,6 +3,8 @@ extends SceneTree
 const Uploader := preload("res://scripts/uploader.gd")
 const HUB := "3bc330b6-0395-4c1b-a4f1-62559c174ed5"
 const REPORT := "consent-test"
+const GAME := "11111111-1111-4111-8111-111111111111"
+const SENT := "0b9c2c5e-7a5e-4f0e-9d53-1f2a3b4c5d6e"
 var failures := 0
 
 
@@ -32,25 +34,19 @@ func _test() -> void:
 	main.app_id = HUB
 	root.add_child(main)
 	await process_frame
-	var auth: LinkButton = main.get_node("%Authorize")
-	var code: LineEdit = main.get_node("%Code")
-	_check(main.get_node("%Approval").visible, "Official authorization missing")
-	_check(auth.uri == "https://blazium.games/crash-approval?app=" + HUB + "&build=0.1.35", "Expected the crash's original release")
-	_check(code.secret and code.text.is_empty(), "Mask codes and start empty")
+	_check(main.get_node_or_null("%Code") == null, "Sending needs no code")
+	_check(main._resolved_identity().build_id == "0.1.35", "Expected the crash's original release")
 	_check(not main.include_attachments.button_pressed, "Attachments require explicit consent")
-	await main._on_send()
-	_check(main.status.text.contains("Get report code"), "Blank code should not send")
-	code.text = "malformed"
-	await main._on_send()
-	_check(code.text.is_empty() and main.status.text.contains("new report code"), "Clear rejected code and suggest recovery")
 	var preview := Uploader.report_preview(Uploader.OFFICIAL_ENDPOINT, HUB, "0.1.35", folder, REPORT, false, "", true)
 	_check(preview.contains("Log: Excluded") and not preview.contains("scene 5"), "Consent applies to preview")
 	preview = Uploader.report_preview(Uploader.OFFICIAL_ENDPOINT, HUB, "0.1.35", folder, REPORT, true, "", true)
 	_check(preview.contains("scene 5") and not preview.contains("hidden"), "Preview the redacted log only")
-	var result := await Uploader.upload("https://example.invalid/api/v1/public/crashes", HUB, "0.1", folder, REPORT, false, "", true, "abc.def.ghi")
-	_check(result == ERR_UNAUTHORIZED, "A custom endpoint may never receive a code")
-	_check(not Uploader.valid_build("broken\nheader"), "Refuse invalid build header")
-	_check(not Uploader.accepts_report_code(Uploader.OFFICIAL_ENDPOINT, "other"), "No third-party app")
+	var result := await Uploader.upload("https://example.invalid/api/v1/public/crashes", HUB, "0.1", folder, REPORT, false, "", true)
+	_check(result == Uploader.Result.FAILED, "Official reports go only to Blazium")
+	_check(not Uploader.valid_identity(HUB, "broken\nheader") and not Uploader.valid_identity("", "1"), "Refuse an invalid header")
+	_check(Uploader.valid_identity(GAME, "2026.12 rc 1"), "Accept a game's own version")
+	await _test_sending(folder, main)
+	main.app_id = HUB
 	main.app_id = "other"
 	_check(main._resolved_identity().app_id.is_empty(), "Reject relabelled reports")
 	var safe := Uploader._read_log_bytes(folder, REPORT).get_string_from_utf8()
@@ -81,8 +77,109 @@ func _test() -> void:
 	main.get_node("%Details").hide()
 	main._on_discard()
 	_check(not include.visible, "Reset preview visibility")
-	_check(main.reports.is_empty() and not main.get_node("%Approval").visible, "Clear code on discard")
+	_check(main.reports.is_empty(), "Empty the list on discard")
 	_check(DirAccess.get_files_at(folder).is_empty(), "Clear only the fixture's attachments")
 	DirAccess.remove_absolute(folder)
-	print("Crash authorization failures: ", failures)
+	print("Crash report failures: ", failures)
 	quit(1 if failures else 0)
+
+
+# Answers one request on this computer, then returns what was sent.
+func _answer(server: TCPServer, status: int, body: String) -> Dictionary:
+	while not server.is_connection_available():
+		await process_frame
+	var peer := server.take_connection()
+	var got := PackedByteArray()
+	var head := -1
+	var length := 0
+	while head < 0 or got.size() < head + 4 + length:
+		peer.poll()
+		if peer.get_available_bytes() > 0:
+			got.append_array(peer.get_data(peer.get_available_bytes())[1])
+		if head < 0:
+			head = got.get_string_from_ascii().find("\r\n\r\n")
+			if head >= 0:
+				for line in got.slice(0, head).get_string_from_ascii().split("\r\n"):
+					if line.to_lower().begins_with("content-length:"):
+						length = int(line.split(":")[1])
+		await process_frame
+	var answer := "HTTP/1.1 %d X\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" % [status, body.length(), body]
+	peer.put_data(answer.to_utf8_buffer())
+	for i in 5:
+		await process_frame
+	peer.disconnect_from_host()
+	return {"head": got.slice(0, head).get_string_from_ascii(), "body": got.slice(head + 4).get_string_from_utf8()}
+
+
+func _send(url: String, folder: String, files: bool, out: Array) -> void:
+	out.append(await Uploader.upload(url, GAME, "0.1.0", folder, SENT, files, "", true))
+
+
+func _state(folder: String) -> String:
+	return FileAccess.get_file_as_string(folder.path_join(SENT + ".state"))
+
+
+func _test_sending(folder: String, main: Control) -> void:
+	for ext in ["dmp", "json"]:
+		var f := FileAccess.open(folder.path_join(SENT + "." + ext), FileAccess.WRITE)
+		f.store_string("dump" if ext == "dmp" else JSON.stringify({"app_id": GAME, "build_id": "0.1.0", "os": "Windows", "arch": "x86_64", "build_channel": "release"}))
+		f.close()
+	main.app_id = ""
+	main.build_id = ""
+	main.report_id = SENT
+	main._refresh()
+	_check(main._resolved_identity() == {"app_id": GAME, "build_id": "0.1.0", "endpoint": Uploader.OFFICIAL_ENDPOINT}, "Any game may use the Blazium address")
+
+	var server := TCPServer.new()
+	_check(server.listen(0, "127.0.0.1") == OK, "Could not start the test server")
+	var host := "http://127.0.0.1:%d" % server.get_local_port()
+	var url := host + "/api/v1/public/crashes"
+	var waiting := JSON.stringify({"ok": true, "uploads": {"dump": {"url": host + "/file"}}})
+
+	var out := []
+	_send(url, folder, true, out)
+	var first := await _answer(server, 201, waiting)
+	var sent: Dictionary = JSON.parse_string(first.body)
+	_check(first.head.contains("X-App-Id: " + GAME) and first.head.contains("X-Build-Id: 0.1.0"), "Send both IDs")
+	_check(not first.head.to_lower().contains("authorization"), "Send no code")
+	_check(sent.id == SENT and sent.channel == "stable" and sent.reads_upload_refusals and sent.has_dump, "Describe the report")
+	await _answer(server, 500, "")
+	while out.is_empty():
+		await process_frame
+	_check(out[0] == Uploader.Result.FILES_WAITING and _state(folder) == "files not sent", "Keep files that did not arrive")
+	main._refresh()
+	_check(main._selected_id() == SENT, "A report with waiting files stays on the list")
+
+	out.clear()
+	_send(url, folder, true, out)
+	var again := await _answer(server, 200, JSON.stringify({"ok": true, "repeated": true, "uploads": {"dump": {"url": host + "/file"}}}))
+	_check(JSON.parse_string(again.body).id == SENT, "A retry repeats the ID")
+	var file := await _answer(server, 200, "{}")
+	while out.is_empty():
+		await process_frame
+	_check(file.body == "dump" and out[0] == Uploader.Result.SENT and _state(folder) == "submitted", "Finish the first report")
+
+	for row in [
+		[200, {"ok": true, "repeated": true, "uploads": {}}, Uploader.Result.SENT],
+		[201, {"ok": true, "uploads": {}, "uploads_refused": "daily_file_limit"}, Uploader.Result.FILES_REFUSED],
+		[201, {"ok": true, "uploads": {}}, Uploader.Result.FILES_WAITING],
+		[403, {"error": {"code": 4030}}, Uploader.Result.UNKNOWN_BUILD],
+		[403, {"error": {"code": 4033}}, Uploader.Result.PAUSED],
+		[429, {}, Uploader.Result.BUSY],
+		[500, {}, Uploader.Result.FAILED],
+	]:
+		out.clear()
+		_send(url, folder, true, out)
+		await _answer(server, row[0], JSON.stringify(row[1]))
+		while out.is_empty():
+			await process_frame
+		_check(out[0] == row[2], "Answer %s gave %s" % [row, out[0]])
+	server.stop()
+
+	_check(Uploader.stable_report_id(GAME, "script-1", "") == "", "A short ID without details is not sent")
+	var short := Uploader.stable_report_id(GAME, "script-1", "{}")
+	_check(short.length() == 64 and short == Uploader.stable_report_id(GAME, "script-1", "{}"), "A short ID becomes a stable one")
+	for ext in ["dmp", "json", "state"]:
+		DirAccess.remove_absolute(folder.path_join(SENT + "." + ext))
+	main.report_id = ""
+	main._refresh()

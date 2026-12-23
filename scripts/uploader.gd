@@ -8,13 +8,28 @@ const OFFICIAL_APPS := {
 }
 
 
-static func accepts_report_code(endpoint: String, app_id: String) -> bool:
-	return endpoint == OFFICIAL_ENDPOINT and OFFICIAL_APPS.has(app_id)
+const OFFICIAL_UPLOADS := "https://uploader.blazium.online/api/v1/public/crash/"
+
+# FILES_WAITING and FILES_REFUSED mean the report arrived without its files.
+enum Result { SENT, FILES_WAITING, FILES_REFUSED, UNKNOWN_BUILD, PAUSED, BUSY, MISSING_FILE, FAILED }
 
 
-static func valid_build(build: String) -> bool:
-	var pattern := RegEx.create_from_string("^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
-	return pattern.search(build) != null and not build.contains("\n")
+# The app and build IDs are sent as headers, so they may not contain a new line.
+static func valid_identity(app_id: String, build_id: String) -> bool:
+	for value in [app_id, build_id]:
+		if value.is_empty() or value.length() > 64 or value.contains("\r") or value.contains("\n"):
+			return false
+	return true
+
+
+# The same ID on every try, so a retry finishes the first report instead of
+# adding another. Short IDs can repeat between players, so those are hashed.
+static func stable_report_id(app_id: String, report_id: String, metadata: String) -> String:
+	if RegEx.create_from_string("^[A-Za-z0-9_-]{16,64}$").search(report_id) != null and not report_id.contains("\n"):
+		return report_id
+	if metadata.is_empty():
+		return ""
+	return ("%s|%s|%s" % [app_id, report_id, metadata]).sha256_text()
 
 
 static func is_blazium_games_endpoint(endpoint: String) -> bool:
@@ -31,39 +46,30 @@ static func upload(
 	include_attachments: bool,
 	user_message: String,
 	anonymous: bool,
-	report_code: String = "",
 	include_preview: bool = false
-) -> Error:
-	if app_id.contains("\r") or app_id.contains("\n") or build_id.contains("\r") or build_id.contains("\n"):
-		return ERR_INVALID_PARAMETER
-	if OFFICIAL_APPS.has(app_id) and not accepts_report_code(endpoint, app_id):
-		return ERR_UNAUTHORIZED
-	# Credentials must never be forwarded to a custom URL or a redirect.
-	if not report_code.is_empty():
-		if not accepts_report_code(endpoint, app_id) or not valid_build(build_id) or report_code.length() > 1024:
-			return ERR_UNAUTHORIZED
-		var pattern := RegEx.create_from_string("^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$")
-		if pattern.search(report_code) == null or report_code.contains("\n"):
-			return ERR_UNAUTHORIZED
-	elif accepts_report_code(endpoint, app_id):
-		return ERR_UNAUTHORIZED
+) -> Result:
+	if not valid_identity(app_id, build_id):
+		return Result.FAILED
+	if OFFICIAL_APPS.has(app_id) and endpoint != OFFICIAL_ENDPOINT:
+		return Result.FAILED
 	var dump_path := crash_dir.path_join(report_id + ".dmp")
 	var dump := PackedByteArray()
 	if include_attachments and not report_id.begins_with("script-"):
 		if not FileAccess.file_exists(dump_path):
-			return ERR_FILE_NOT_FOUND
+			return Result.MISSING_FILE
 		dump = FileAccess.get_file_as_bytes(dump_path)
 	var metadata := "{}"
 	var meta_path := crash_dir.path_join(report_id + ".json")
 	if FileAccess.file_exists(meta_path):
 		metadata = FileAccess.get_file_as_string(meta_path)
+	var client_id := stable_report_id(app_id, report_id, metadata if FileAccess.file_exists(meta_path) else "")
 	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous, include_preview)
 	var log_bytes := PackedByteArray()
 	if include_attachments:
 		log_bytes = _read_log_bytes(crash_dir, report_id)
 
 	if is_blazium_games_endpoint(endpoint):
-		return await _upload_two_step(endpoint, app_id, build_id, crash_dir, report_id, metadata, dump, log_bytes, report_code)
+		return await _upload_two_step(endpoint, app_id, build_id, crash_dir, report_id, client_id, metadata, dump, log_bytes)
 
 	return await _upload_multipart_legacy(endpoint, app_id, build_id, crash_dir, report_id, include_attachments, metadata, dump, log_bytes)
 
@@ -83,7 +89,7 @@ static func _report_payload(metadata: String, app_id: String, has_dump: bool, ha
 		payload["os"] = OS.get_name()
 	if not payload.get("arch", ""):
 		payload["arch"] = Engine.get_architecture_name()
-	if not payload.has("channel") and OFFICIAL_APPS.has(app_id):
+	if not payload.has("channel"):
 		match str(payload.get("build_channel", "")):
 			"release", "stable":
 				payload["channel"] = "stable"
@@ -133,12 +139,17 @@ static func _upload_two_step(
 	build_id: String,
 	crash_dir: String,
 	report_id: String,
+	client_id: String,
 	metadata: String,
 	dump: PackedByteArray,
-	log_bytes: PackedByteArray,
-	report_code: String
-) -> Error:
+	log_bytes: PackedByteArray
+) -> Result:
 	var payload := _report_payload(metadata, app_id, not dump.is_empty(), not log_bytes.is_empty())
+	payload["reads_upload_refusals"] = true
+	if client_id.is_empty():
+		payload.erase("id")
+	else:
+		payload["id"] = client_id
 	var body_bytes := JSON.stringify(payload).to_utf8_buffer()
 	var headers := PackedStringArray([
 		"Content-Type: application/json",
@@ -147,30 +158,28 @@ static func _upload_two_step(
 		"X-App-Id: %s" % app_id,
 		"X-Build-Id: %s" % build_id,
 	])
-	if not report_code.is_empty():
-		headers.append("X-Crash-Authorization: %s" % report_code)
 	var resp := await _http_send(endpoint, headers, HTTPClient.METHOD_POST, body_bytes)
 	var code: int = int(resp.get("code", 0))
-	if code == 401 or code == 409:
-		return ERR_UNAUTHORIZED
-	if code == 429:
-		return ERR_BUSY
-	if code < 200 or code >= 300:
-		return FAILED
-
 	var resp_body: PackedByteArray = resp.get("body", PackedByteArray())
 	var resp_json: Variant = JSON.parse_string(resp_body.get_string_from_utf8())
+	if code == 429:
+		return Result.BUSY
+	if code == 403:
+		return Result.PAUSED if _error_code(resp_json) == 4033 else Result.UNKNOWN_BUILD
+	if code < 200 or code >= 300:
+		return Result.FAILED
+
 	var data: Dictionary = {}
 	if typeof(resp_json) == TYPE_DICTIONARY:
 		var inner: Variant = resp_json.get("data", resp_json)
 		if typeof(inner) == TYPE_DICTIONARY:
 			data = inner
-	# A successful POST has consumed the one-time grant, even when the
-	# attachment quota was reached. Do not create a duplicate report.
-	var state := FileAccess.open(crash_dir.path_join(report_id + ".state"), FileAccess.WRITE)
-	if state:
-		state.store_string("submitted")
-		state.close()
+	# The report is safe now. Its files stay on the list until they arrive too.
+	var has_files := not dump.is_empty() or not log_bytes.is_empty()
+	_write_state(crash_dir, report_id, "files not sent" if has_files else "submitted")
+	if has_files and not str(data.get("uploads_refused", "")).is_empty():
+		return Result.FILES_REFUSED
+	var repeated: bool = data.get("repeated") == true
 	var uploads: Variant = data.get("uploads", {})
 	var complete := true
 	for kind in ["dump", "log"]:
@@ -178,8 +187,11 @@ static func _upload_two_step(
 		if bytes.is_empty():
 			continue
 		var info: Variant = uploads.get(kind) if typeof(uploads) == TYPE_DICTIONARY else null
+		# A repeated report gets no address for a file that arrived the first time.
+		if info == null and repeated:
+			continue
 		var url := str(info.get("url", "")).strip_edges() if typeof(info) == TYPE_DICTIONARY else ""
-		if url.is_empty() or (accepts_report_code(endpoint, app_id) and not url.begins_with("https://uploader.blazium.online/api/v1/public/crash/")):
+		if url.is_empty() or (endpoint == OFFICIAL_ENDPOINT and not url.begins_with(OFFICIAL_UPLOADS)):
 			complete = false
 			continue
 		var content_type := "application/octet-stream" if kind == "dump" else "text/plain"
@@ -189,7 +201,24 @@ static func _upload_two_step(
 		var put_code := int(put.get("code", 0))
 		if put_code < 200 or put_code >= 300:
 			complete = false
-	return OK if complete else ERR_FILE_CANT_WRITE
+	if not complete:
+		return Result.FILES_WAITING
+	_write_state(crash_dir, report_id, "submitted")
+	return Result.SENT
+
+
+static func _error_code(answer: Variant) -> int:
+	if typeof(answer) != TYPE_DICTIONARY:
+		return 0
+	var inner: Variant = answer.get("error")
+	return int(inner.get("code", 0)) if typeof(inner) == TYPE_DICTIONARY else int(answer.get("code", 0))
+
+
+static func _write_state(crash_dir: String, report_id: String, value: String) -> void:
+	var state := FileAccess.open(crash_dir.path_join(report_id + ".state"), FileAccess.WRITE)
+	if state:
+		state.store_string(value)
+		state.close()
 
 
 static func _upload_multipart_legacy(
@@ -202,7 +231,7 @@ static func _upload_multipart_legacy(
 	metadata: String,
 	dump: PackedByteArray,
 	log_bytes: PackedByteArray
-) -> Error:
+) -> Result:
 	var boundary := "----BlaziumCrashBoundary"
 	var body := PackedByteArray()
 	body.append_array(_part_text(boundary, "metadata", "application/json", metadata))
@@ -221,12 +250,9 @@ static func _upload_multipart_legacy(
 	var resp := await _http_send(endpoint, headers, HTTPClient.METHOD_POST, body)
 	var response_code: int = int(resp.get("code", 0))
 	if response_code >= 200 and response_code < 300:
-		var state := FileAccess.open(crash_dir.path_join(report_id + ".state"), FileAccess.WRITE)
-		if state:
-			state.store_string("submitted")
-			state.close()
-		return OK
-	return FAILED
+		_write_state(crash_dir, report_id, "submitted")
+		return Result.SENT
+	return Result.BUSY if response_code == 429 else Result.FAILED
 
 
 static func _http_send(url: String, headers: PackedStringArray, method: HTTPClient.Method, body: PackedByteArray) -> Dictionary:
