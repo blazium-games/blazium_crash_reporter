@@ -515,6 +515,16 @@ jobs:
           echo "### crash_reporter linux ${{ matrix.arch }}" >> "$GITHUB_STEP_SUMMARY"
           du -h "$OUT" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Start the exported window
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.arch }}" == "x86_32" ]]; then
+            sudo dpkg --add-architecture i386
+            sudo apt-get update
+            sudo apt-get install -y libc6:i386 libstdc++6:i386 libgcc-s1:i386
+          fi
+          python3 ci/smoke_test.py "build/linux/${{ matrix.arch }}/crash_reporter"
+
       - uses: actions/upload-artifact@v4
         with:
           name: linux-unsigned-${{ matrix.arch }}
@@ -578,6 +588,10 @@ jobs:
           test -f "$OUT"
           echo "### crash_reporter windows ${{ matrix.arch }}" >> "$GITHUB_STEP_SUMMARY"
           ls -lh "$OUT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start the exported window
+        shell: bash
+        run: python ci/smoke_test.py "build/windows/${{ matrix.arch }}/crash_reporter.exe"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -648,6 +662,7 @@ jobs:
           echo "$GPG_PRIVATE_KEY" | gpg --batch --import
           gpg --batch --yes --output "build/linux/${{ matrix.arch }}/crash_reporter.sig" \
             --detach-sign "build/linux/${{ matrix.arch }}/crash_reporter"
+
       - uses: actions/upload-artifact@v4
         with:
           name: signed-linux-${{ matrix.arch }}
