@@ -738,6 +738,7 @@ jobs:
             signed/signing.txt
 
   manifest:
+    environment: production
     if: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
     needs: [resolve-engine, sign-linux, sign-windows]
     runs-on: ubuntu-22.04
