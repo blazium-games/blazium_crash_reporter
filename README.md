@@ -89,6 +89,12 @@ How this engine differs from Godot, Redot, Unity, and Unreal is in the [engine R
 
 The rest of this page is the full reference.
 
+### Private release symbols
+
+Create and protect the `production` environment before activating the release workflow. Restrict it to trusted release branches and require review. Set `SYMBOL_RECIPIENT_CERT` as a repository variable containing the public PEM certificate for a dedicated RSA encryption pair.
+
+Store `SYMBOL_UNWRAP_KEY`, `REPORTER_SYMBOL_ACCESS_TOKEN` and `REPORTER_SYMBOL_SECRET_KEY` as secrets of that environment. Use the matching private key and credentials scoped to build registration and symbol uploads for the reporter's existing project. The release job must verify the signed native images and symbol receipts before publishing. Keep the encryption pair separate from the signing key.
+
 ### Builds
 
 Published binaries are Linux and Windows, x86_64 and x86_32. CI compiles the export editor and templates from `blazium-games/blazium` branch `blazium_4.8`. CDN upload runs only after every required build exists. Catalog: [crash_reporter.json](https://cdn.blazium.app/crash_reporter/crash_reporter.json).
