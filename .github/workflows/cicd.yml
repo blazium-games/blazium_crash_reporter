@@ -268,6 +268,8 @@ jobs:
           echo "Binary cache key: $KEY"
 
       - name: Restore binary cache
+        # The cache deliberately contains no private symbols.
+        if: matrix.target == 'editor'
         id: bin-cache
         uses: actions/cache@v4
         with:
@@ -375,7 +377,7 @@ jobs:
           echo "TEMPLATE EXTRA: $(cat .ci/flags/template.txt)"
 
       - name: ccache
-        if: steps.bin-cache.outputs.cache-hit != 'true'
+        if: matrix.target == 'editor' && steps.bin-cache.outputs.cache-hit != 'true'
         uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: ${{ steps.cachekey.outputs.key }}-ccache
@@ -407,6 +409,14 @@ jobs:
             $(cat ../flags/common.txt) $EXTRA $LINK_EXTRA \
             compiledb=no verbose=yes
           ls -lh bin/ || true
+
+      - name: Verify and seal native runtime symbols before export
+        if: matrix.target == 'template_release'
+        uses: blazium-games/ci_cd/.github/actions/official-symbols@4e32dd6eb60b330951c3c36d0bdf5bd0a0bca174
+        with:
+          binary: .ci/engine/bin
+          name: native-symbols-${{ matrix.platform }}-${{ matrix.arch }}
+          recipient: ${{ vars.SYMBOL_RECIPIENT_CERT }}
 
       - name: Stage binary
         if: steps.bin-cache.outputs.cache-hit != 'true'
@@ -743,6 +753,7 @@ jobs:
             signed/signing.txt
 
   manifest:
+    environment: production
     if: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
     needs: [resolve-engine, sign-linux, sign-windows]
     runs-on: ubuntu-22.04
@@ -788,6 +799,51 @@ jobs:
             normalize_dir "$d"
           done
           ls -laR artifacts/
+
+      - name: Fetch pinned release verifier
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: blazium-games/ci_cd
+          ref: 4e32dd6eb60b330951c3c36d0bdf5bd0a0bca174
+          path: .ci/symbol-tools
+          persist-credentials: false
+          sparse-checkout: .github/actions/official-symbols
+
+      - name: Download native-symbols-* for release validation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: native-symbols-*
+          path: private-symbols
+
+      - name: Install the project deployment CLI
+        run: npm install -g @blazium-games/cli
+
+      - name: Verify and upload signed sidecar symbols before publication
+        env:
+          SYMBOL_UNWRAP_KEY: ${{ secrets.SYMBOL_UNWRAP_KEY }}
+          BLAZIUM_ACCESS_TOKEN: ${{ secrets.REPORTER_SYMBOL_ACCESS_TOKEN }}
+          BLAZIUM_SECRET_KEY: ${{ secrets.REPORTER_SYMBOL_SECRET_KEY }}
+          RELEASE_VERSION: ${{ needs.resolve-engine.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -n "$BLAZIUM_ACCESS_TOKEN" && test -n "$BLAZIUM_SECRET_KEY"
+          # Attach symbols to private builds on the reporter's own listing.
+          # This step never uploads or promotes an installable file.
+          for os in linux windows; do
+            for cpu in x86_64 x86_32; do
+              image="artifacts/$os/$cpu/crash_reporter"
+              if [[ "$os" == windows ]]; then image="$image.exe"; fi
+              python3 .ci/symbol-tools/.github/actions/official-symbols/official_symbols.py check --binary "$image" --bundles private-symbols
+              arch="$cpu"
+              if [[ "$cpu" == x86_32 ]]; then arch=x86; fi
+              jq -n --arg version "$RELEASE_VERSION" --arg os "$os" --arg arch "$arch" \
+                '{version:"v1",spec:"build",asset:{title:"Blazium Crash Reporter",type:"application",version:$version,description:"Private symbols for the official sidecar.",platforms:[{os:$os,arch:$arch,channel:"stable"}]}}' > "$RUNNER_TEMP/symbol-build.yml"
+              build=$(chauffeur build --asset "$RUNNER_TEMP/symbol-build.yml" --external-id "$RELEASE_VERSION" --json | jq -er '.builds[0].build_id')
+              BLAZIUM_GAMES_BUILD_ID="$build" python3 .ci/symbol-tools/.github/actions/official-symbols/official_symbols.py publish --binary "$image" --bundles private-symbols
+            done
+          done
 
       - name: Download existing manifest
         continue-on-error: true
