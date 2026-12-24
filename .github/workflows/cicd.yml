@@ -816,7 +816,7 @@ jobs:
           path: private-symbols
 
       - name: Install the project deployment CLI
-        run: npm install -g @blazium-games/cli
+        run: npm install -g @blazium-games/cli@0.1.55
 
       - name: Verify and upload signed sidecar symbols before publication
         env:
