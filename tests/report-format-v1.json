@@ -1,0 +1,360 @@
+{
+  "schema_version": "1.0.0",
+  "id": "https://docs.blazium.games/schemas/report-format-v1.json",
+  "description": "Example reports of crashes and script errors, as each program sends them. The programs that send them and the service that reads them test against this file. The values are made up; names and types are what counts. A report may leave out the fields in 'optional'. 'read_as' is what the service has to understand.",
+  "defaults": {
+    "app_id": "550e8400-e29b-41d4-a716-446655440000",
+    "build_id": "9f8e7d6c-5b4a-4321-8765-abcdef012345",
+    "now_unix": 1798070400
+  },
+  "reports": [
+    {
+      "id": "engine_crash",
+      "sender": "Blazium Engine",
+      "when": "At the next start after a crash",
+      "path": "/api/v1/public/crashes",
+      "optional": [
+        "crashed_at",
+        "sent_at"
+      ],
+      "read_as": {
+        "kind": "crash",
+        "scene": "Harbor",
+        "os": "linux",
+        "anonymous": false,
+        "uploads": [
+          "dump",
+          "log"
+        ]
+      },
+      "body": {
+        "id": "a4cb6a73-107c-4e6d-7ace41b2-ac493605",
+        "engine_version": "Blazium Engine v0.9.142.release (4.8.dev.blazium)",
+        "engine_hash": "333ad643b2804b9a05da092c3d1002925a184c10",
+        "app_id": "550e8400-e29b-41d4-a716-446655440000",
+        "app_name": "Harbor",
+        "app_version": "1.2.0",
+        "build_id": "9f8e7d6c-5b4a-4321-8765-abcdef012345",
+        "build_channel": "release",
+        "os": "Linux",
+        "arch": "x86_64",
+        "contact_url": "",
+        "metadata": {
+          "kind": "crash",
+          "context": {
+            "breadcrumbs": [
+              {
+                "at_ms": 118,
+                "message": "Scene: Harbor"
+              },
+              {
+                "at_ms": 912,
+                "message": "Opened the map"
+              }
+            ],
+            "cpu": "Example CPU 8-Core",
+            "driver": [
+              "ExampleDriver",
+              "1.2.3"
+            ],
+            "gpu": "Example GPU",
+            "locale": "en_US",
+            "log_filename": "blazium.log",
+            "scene": "Harbor",
+            "session_id": "11223344556677889900aabbccddeeff",
+            "tags": {
+              "level": "dock"
+            },
+            "uptime_ms": 1616
+          }
+        },
+        "has_dump": true,
+        "has_log": true
+      }
+    },
+    {
+      "id": "engine_script_error",
+      "sender": "Blazium Engine",
+      "when": "When the game asks for it, after the player agreed",
+      "path": "/api/v1/public/crashes",
+      "optional": [
+        "crashed_at",
+        "sent_at",
+        "engine_version",
+        "engine_hash",
+        "contact_url"
+      ],
+      "read_as": {
+        "kind": "script_error",
+        "scene": "Harbor",
+        "os": "linux",
+        "anonymous": false,
+        "uploads": []
+      },
+      "body": {
+        "id": "script-11223344556677889900aabbccddeeff",
+        "metadata": {
+          "kind": "script_error",
+          "debug_build": true,
+          "context": {
+            "breadcrumbs": [
+              {
+                "at_ms": 118,
+                "message": "Scene: Harbor"
+              },
+              {
+                "at_ms": 912,
+                "message": "Opened the map"
+              }
+            ],
+            "cpu": "Example CPU 8-Core",
+            "driver": [
+              "ExampleDriver",
+              "1.2.3"
+            ],
+            "gpu": "Example GPU",
+            "locale": "en_US",
+            "log_filename": "blazium.log",
+            "scene": "Harbor",
+            "session_id": "11223344556677889900aabbccddeeff",
+            "tags": {
+              "level": "dock"
+            },
+            "uptime_ms": 2135
+          }
+        },
+        "app_id": "550e8400-e29b-41d4-a716-446655440000",
+        "app_name": "Harbor",
+        "app_version": "1.2.0",
+        "build_id": "9f8e7d6c-5b4a-4321-8765-abcdef012345",
+        "build_channel": "release",
+        "os": "Linux",
+        "arch": "x86_64",
+        "has_dump": false,
+        "has_log": false
+      }
+    },
+    {
+      "id": "window_crash",
+      "sender": "Blazium Crash Reporter",
+      "when": "When the player presses Send",
+      "path": "/api/v1/public/crashes",
+      "optional": [],
+      "read_as": {
+        "kind": "crash",
+        "scene": "Harbor",
+        "os": "linux",
+        "anonymous": false,
+        "uploads": [
+          "dump",
+          "log"
+        ]
+      },
+      "body": {
+        "id": "a4cb6a73-107c-4e6d-7ace41b2-ac493605",
+        "engine_version": "Blazium Engine v0.9.142.release (4.8.dev.blazium)",
+        "engine_hash": "333ad643b2804b9a05da092c3d1002925a184c10",
+        "app_id": "550e8400-e29b-41d4-a716-446655440000",
+        "app_name": "Harbor",
+        "app_version": "1.2.0",
+        "build_id": "9f8e7d6c-5b4a-4321-8765-abcdef012345",
+        "build_channel": "release",
+        "os": "Linux",
+        "arch": "x86_64",
+        "contact_url": "",
+        "metadata": {
+          "kind": "crash",
+          "context": {
+            "breadcrumbs": [
+              {
+                "at_ms": 118,
+                "message": "Scene: Harbor"
+              },
+              {
+                "at_ms": 912,
+                "message": "Opened the map"
+              }
+            ],
+            "cpu": "Example CPU 8-Core",
+            "driver": [
+              "ExampleDriver",
+              "1.2.3"
+            ],
+            "gpu": "Example GPU",
+            "locale": "en_US",
+            "log_filename": "blazium.log",
+            "scene": "Harbor",
+            "session_id": "11223344556677889900aabbccddeeff",
+            "tags": {
+              "level": "dock"
+            },
+            "uptime_ms": 1616
+          }
+        },
+        "user_message": "I opened the map and it closed",
+        "anonymous": false,
+        "crashed_at": "2026-12-24T00:00:00Z",
+        "sent_at": "2026-12-24T00:05:00Z",
+        "has_dump": true,
+        "has_log": true,
+        "game_id": "550e8400-e29b-41d4-a716-446655440000",
+        "channel": "stable",
+        "reads_upload_refusals": true
+      }
+    },
+    {
+      "id": "window_crash_anonymous",
+      "sender": "Blazium Crash Reporter",
+      "when": "The same with 'Send anonymously'",
+      "path": "/api/v1/public/crashes",
+      "optional": [],
+      "read_as": {
+        "kind": "crash",
+        "scene": "Harbor",
+        "os": "linux",
+        "anonymous": true,
+        "uploads": [
+          "dump",
+          "log"
+        ]
+      },
+      "body": {
+        "id": "a4cb6a73-107c-4e6d-7ace41b2-ac493605",
+        "engine_version": "Blazium Engine v0.9.142.release (4.8.dev.blazium)",
+        "engine_hash": "333ad643b2804b9a05da092c3d1002925a184c10",
+        "app_id": "550e8400-e29b-41d4-a716-446655440000",
+        "app_name": "Harbor",
+        "app_version": "1.2.0",
+        "build_id": "9f8e7d6c-5b4a-4321-8765-abcdef012345",
+        "build_channel": "release",
+        "os": "Linux",
+        "arch": "x86_64",
+        "contact_url": "",
+        "metadata": {
+          "kind": "crash",
+          "context": {
+            "breadcrumbs": [
+              {
+                "at_ms": 118,
+                "message": "Scene: Harbor"
+              },
+              {
+                "at_ms": 912,
+                "message": "Opened the map"
+              }
+            ],
+            "cpu": "Example CPU 8-Core",
+            "driver": [
+              "ExampleDriver",
+              "1.2.3"
+            ],
+            "gpu": "Example GPU",
+            "locale": "en_US",
+            "log_filename": "blazium.log",
+            "scene": "Harbor",
+            "tags": {
+              "level": "dock"
+            },
+            "uptime_ms": 1616
+          }
+        },
+        "user_message": "",
+        "anonymous": true,
+        "crashed_at": "2026-12-24T00:00:00Z",
+        "sent_at": "2026-12-24T00:05:00Z",
+        "has_dump": true,
+        "has_log": true,
+        "game_id": "550e8400-e29b-41d4-a716-446655440000",
+        "channel": "stable",
+        "reads_upload_refusals": true
+      }
+    },
+    {
+      "id": "engine_errors",
+      "sender": "Blazium Engine",
+      "when": "While the game runs, with analytics",
+      "path": "/api/v1/public/errors",
+      "optional": [
+        "errors.time",
+        "origin"
+      ],
+      "read_as": {
+        "type": "SCRIPT_ERROR",
+        "file": "res://player.gd",
+        "line": 42,
+        "count": 2
+      },
+      "body": {
+        "id": "0123456789abcdef0123456789abcdef",
+        "os": "Windows",
+        "arch": "x86_64",
+        "channel": "stable",
+        "engine_version": "4.8.dev.blazium",
+        "editor": false,
+        "debug_build": false,
+        "errors": [
+          {
+            "type": "SCRIPT_ERROR",
+            "file": "res://player.gd",
+            "line": 42,
+            "function": "_process",
+            "stack": [
+              {
+                "file": "res://player.gd",
+                "line": 42,
+                "function": "_process"
+              }
+            ],
+            "scene": "Harbor",
+            "count": 2,
+            "first_in_run": true,
+            "time": 1798070400
+          }
+        ]
+      }
+    },
+    {
+      "id": "unity_errors",
+      "sender": "Unity package",
+      "when": "While the game runs",
+      "path": "/api/v1/public/errors",
+      "optional": [],
+      "read_as": {
+        "type": "NullReferenceException",
+        "file": "res://Assets/Scripts/Player.cs",
+        "line": 42,
+        "count": 2
+      },
+      "body": {
+        "id": "0123456789abcdef0123456789abcdef",
+        "os": "windows",
+        "arch": "x86_64",
+        "channel": "stable",
+        "engine_version": "Unity 2022.3.1f1",
+        "errors": [
+          {
+            "type": "NullReferenceException",
+            "message": "Object \"door\" is missing",
+            "stack": [
+              {
+                "file": "res://Assets/Scripts/Player.cs",
+                "line": 42,
+                "function": "Harbor.Player.Update",
+                "language": "C#"
+              },
+              {
+                "file": "res://Assets/Scripts/Game.cs",
+                "line": 7,
+                "function": "Harbor.Game.Loop",
+                "language": "C#"
+              }
+            ],
+            "count": 2,
+            "first_in_run": true,
+            "time": 1798070400
+          }
+        ]
+      }
+    }
+  ]
+}

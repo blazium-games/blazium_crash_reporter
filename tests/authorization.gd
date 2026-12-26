@@ -77,6 +77,7 @@ func _test() -> void:
 	_check(hidden.contains("Menu") and hidden.contains(run.crashed_at), "An anonymous report keeps the scene and the time")
 	var older: Dictionary = JSON.parse_string(Uploader._fill_report_fields("{}", HUB, "0.1", "", true, false, Uploader._file_time(folder, REPORT)))
 	_check(absf(Time.get_unix_time_from_datetime_string(older.crashed_at.trim_suffix("Z")) - Time.get_unix_time_from_system()) < 120.0, "Use the time of the dump for older games")
+	_test_report_format()
 	main._on_discard()
 	main.app_id = HUB
 	var script_id := "script-fixture"
@@ -339,6 +340,25 @@ func _test_keyboard(main: Control) -> void:
 		main.get_node("%Preview"), main.get_node("%Discard"), main.get_node("%Refresh"),
 	]:
 		_check(reached.has(control), "Tab does not reach %s" % control.name)
+
+
+# The engine, the Unity package and the service test against the same file.
+# It is published at https://docs.blazium.games/schemas/report-format-v1.json
+func _test_report_format() -> void:
+	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/report-format-v1.json"))
+	var bodies := {}
+	for report: Dictionary in file.reports:
+		bodies[report.id] = report.body
+	for id in ["window_crash", "window_crash_anonymous"]:
+		var want: Dictionary = bodies[id]
+		var written := JSON.stringify(bodies.engine_crash)
+		var filled := Uploader._fill_report_fields(written, file.defaults.app_id, file.defaults.build_id, want.user_message, want.anonymous, false, want.crashed_at)
+		var got := Uploader._report_payload(filled, file.defaults.app_id, want.has_dump, want.has_log)
+		_check(String(got.sent_at).length() == String(want.sent_at).length(), "%s: the time of sending" % id)
+		got.sent_at = want.sent_at
+		got.reads_upload_refusals = true # upload() adds it.
+		for key: String in want.keys() + got.keys():
+			_check(got.has(key) and want.has(key) and got[key] == want[key], "%s: %s differs from the shared report format" % [id, key])
 
 
 # Every translation has every text, with the same placeholders.
