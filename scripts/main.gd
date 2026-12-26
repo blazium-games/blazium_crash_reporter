@@ -317,7 +317,7 @@ func _on_discard() -> void:
 	if id.is_empty():
 		return
 	var deleted := true
-	for ext in [".dmp", ".script", ".json", ".state", ".log"]:
+	for ext in [".dmp", ".script", ".json", ".state", ".log", ".player"]:
 		var path := crash_dir.path_join(id + ext)
 		if FileAccess.file_exists(path):
 			deleted = DirAccess.remove_absolute(path) == OK and deleted
