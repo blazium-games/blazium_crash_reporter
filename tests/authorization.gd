@@ -34,7 +34,9 @@ func _test() -> void:
 	main.build_id = "0.1.36"
 	main.app_id = HUB
 	root.add_child(main)
+	main.get_node("Watch").stop() # It would end the test.
 	await process_frame
+	await _test_withdrawn()
 	_check(main.get_node_or_null("%Code") == null, "Sending needs no code")
 	_check(main._resolved_identity().build_id == "0.1.35", "Expected the crash's original release")
 	_check(not main.include_attachments.button_pressed, "Attachments require explicit consent")
@@ -363,6 +365,50 @@ func _test_report_format() -> void:
 		got.reads_upload_refusals = true # upload() adds it.
 		for key: String in want.keys() + got.keys():
 			_check(got.has(key) and want.has(key) and got[key] == want[key], "%s: %s differs from the shared report format" % [id, key])
+
+
+# The app can delete its waiting reports while the window is open.
+func _test_withdrawn() -> void:
+	var folder := OS.get_user_data_dir().path_join("withdrawn-%s" % Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(folder)
+	var main = load("res://scenes/main.tscn").instantiate()
+	main.crash_dir = folder
+	root.add_child(main)
+	main.get_node("Watch").stop()
+	await process_frame
+	_check(not main._reports_withdrawn(), "Opened by hand, the empty window stays")
+	main.app_id = HUB
+	_check(main._reports_withdrawn(), "Close when the app deleted the report before the window opened")
+	for ext in ["dmp", "json"]:
+		FileAccess.open(folder.path_join("gone." + ext), FileAccess.WRITE).store_string("{}")
+	_check(not main._reports_withdrawn() and main.reports.size() == 1, "Show a report that came late")
+	DirAccess.remove_absolute(folder.path_join("gone.dmp"))
+	_check(not main._reports_withdrawn(), "A report without its dump can still be sent")
+	DirAccess.remove_absolute(folder.path_join("gone.json"))
+	_check(main._reports_withdrawn(), "Close when the app deleted the open report")
+	var before: String = main.status.text
+	main._on_send()
+	_check(main.status.text == before and not main.get_node("%Refresh").disabled, "Send does nothing for a deleted report")
+	FileAccess.open(folder.path_join("other.json"), FileAccess.WRITE).store_string("{}")
+	FileAccess.open(folder.path_join("other.dmp"), FileAccess.WRITE).store_string("x")
+	main._refresh()
+	FileAccess.open(folder.path_join("gone.dmp"), FileAccess.WRITE).store_string("x")
+	main._refresh()
+	main.reports_list.select(0 if main.reports[0].id == "gone" else 1)
+	DirAccess.remove_absolute(folder.path_join("gone.dmp"))
+	main._on_send()
+	_check(main.reports.size() == 1 and main.reports[0].id == "other", "Send removes only the deleted report from the list")
+	for ext in ["dmp", "json"]:
+		DirAccess.remove_absolute(folder.path_join("other." + ext))
+	main.get_node("%Refresh").disabled = true
+	_check(not main._reports_withdrawn(), "Do not close while sending")
+	main.get_node("%Refresh").disabled = false
+	main._refresh()
+	_check(not main._reports_withdrawn(), "Stay open after the player sent or discarded the last report")
+	main.free()
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
 
 
 # Every translation has every text, with the same placeholders.
