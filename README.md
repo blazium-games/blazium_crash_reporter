@@ -24,7 +24,7 @@ It runs on Windows and Linux, 64-bit and 32-bit, and is built from the same engi
 - **See every waiting report.** The list shows each crash that has not been sent yet. Pick one to send, or Discard it.
 - **Say what happened.** The "What happened?" box goes along with the report, so you get the player's own words next to the stack.
 - **Send without an account.** There is no sign-in and no code. The app ID and build ID say which game and build crashed.
-- **Choose what to share.** "Include dump and logs" sends the crash dump and the game's log. "Send anonymously" marks the report as anonymous.
+- **Choose what to share.** "Include dump and logs" sends the crash dump and the game's log. "Send anonymously" leaves out the installation and the play session, which are only there if the player agreed to them in the game.
 - **Know it worked.** After sending, the report leaves the list and the player can copy a support code. If something could not be sent, the window says why, keeps the report on the computer and offers **Try again** and **Save a copy**. A copy has only what the player chose to share.
 - **Reach you.** Set `application/crash_reporter/contact_url` to a web address or `mailto:` address, and a "Contact the developer" link shows.
 - **Read it in their language.** English, German, Spanish, French, Brazilian Portuguese, Russian, Japanese, Korean and Simplified Chinese, chosen from the computer's language. The report details stay in English.

@@ -59,6 +59,24 @@ func _test() -> void:
 	_check(Uploader._fill_report_fields(raw, HUB, "0.1", "", true, true).contains("sample-image"), "Include selected previews")
 	raw = raw.replace("hang", "crash")
 	_check(not Uploader._fill_report_fields(raw, HUB, "0.1", "", true, true).contains("sample-image"), "Never include a native crash screenshot")
+	var ids := {"install_id": "a".repeat(32), "play_session_id": "b".repeat(32)}
+	var beside := FileAccess.open(folder.path_join(REPORT + ".player"), FileAccess.WRITE)
+	beside.store_string(JSON.stringify(ids))
+	beside.close()
+	_check(Uploader._player_ids("https://example.invalid/api/v1/public/crashes", folder, REPORT).is_empty(), "Send the IDs only to Blazium Games")
+	_check(Uploader.report_preview(Uploader.OFFICIAL_ENDPOINT, HUB, "0.1.35", folder, REPORT, false, "", false).contains(ids.install_id), "Show the IDs before sending")
+	_check(not Uploader.report_preview(Uploader.OFFICIAL_ENDPOINT, HUB, "0.1.35", folder, REPORT, false, "", true).contains(ids.install_id), "Leave the IDs out of an anonymous report")
+	ids = Uploader._player_ids(Uploader.OFFICIAL_ENDPOINT, folder, REPORT)
+	var run := {"crashed_at": "2026-12-20T10:00:00Z",
+		"metadata": {"kind": "crash", "context": {"scene": "Menu", "session_id": "c".repeat(32)}}}
+	var named: Dictionary = JSON.parse_string(Uploader._fill_report_fields(JSON.stringify(run), HUB, "0.1", "", false, false, "2026-12-21T10:00:00Z", ids))
+	_check(named.install_id == ids.install_id and named.play_session_id == ids.play_session_id, "Send the IDs the engine wrote after the player agreed")
+	_check(named.crashed_at == run.crashed_at and named.sent_at.length() == 20 and named.sent_at.ends_with("Z"), "Send the time of the crash and of sending")
+	var hidden := Uploader._fill_report_fields(JSON.stringify(run), HUB, "0.1", "", true, false, "", ids)
+	_check(not hidden.contains("aaaa") and not hidden.contains("bbbb") and not hidden.contains("cccc"), "An anonymous report has no installation and no session")
+	_check(hidden.contains("Menu") and hidden.contains(run.crashed_at), "An anonymous report keeps the scene and the time")
+	var older: Dictionary = JSON.parse_string(Uploader._fill_report_fields("{}", HUB, "0.1", "", true, false, Uploader._file_time(folder, REPORT)))
+	_check(absf(Time.get_unix_time_from_datetime_string(older.crashed_at.trim_suffix("Z")) - Time.get_unix_time_from_system()) < 120.0, "Use the time of the dump for older games")
 	main._on_discard()
 	main.app_id = HUB
 	var script_id := "script-fixture"

@@ -70,7 +70,9 @@ static func upload(
 	if FileAccess.file_exists(meta_path):
 		metadata = FileAccess.get_file_as_string(meta_path)
 	var client_id := stable_report_id(app_id, report_id, metadata if FileAccess.file_exists(meta_path) else "")
-	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous, include_preview)
+	if anonymous and report_id.begins_with("script-"):
+		client_id = ("%s|%s" % [app_id, report_id]).sha256_text() # The name of a script report holds the session.
+	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous, include_preview, _file_time(crash_dir, report_id), _player_ids(endpoint, crash_dir, report_id))
 	var log_bytes := PackedByteArray()
 	if include_attachments:
 		log_bytes = _read_log_bytes(crash_dir, report_id)
@@ -114,7 +116,7 @@ static func report_preview(
 ) -> String:
 	var meta_path := crash_dir.path_join(report_id + ".json")
 	var metadata := FileAccess.get_file_as_string(meta_path) if FileAccess.file_exists(meta_path) else "{}"
-	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous, include_preview)
+	metadata = _fill_report_fields(metadata, app_id, build_id, user_message, anonymous, include_preview, _file_time(crash_dir, report_id), _player_ids(endpoint, crash_dir, report_id))
 	var log_bytes := _read_log_bytes(crash_dir, report_id) if attachments else PackedByteArray()
 	var dump_path := crash_dir.path_join(report_id + ".dmp")
 	var dump := FileAccess.open(dump_path, FileAccess.READ) if attachments and FileAccess.file_exists(dump_path) else null
@@ -294,7 +296,31 @@ static func _http_send(url: String, headers: PackedStringArray, method: HTTPClie
 	return {"code": int(result[1]), "body": result[3]}
 
 
-static func _fill_report_fields(metadata: String, app_id: String, build_id: String, user_message: String, anonymous: bool, include_preview: bool = false) -> String:
+static func _utc(unix: int) -> String:
+	return Time.get_datetime_string_from_unix_time(unix) + "Z"
+
+
+# When the dump was written, for games whose engine does not say when it crashed.
+static func _file_time(crash_dir: String, report_id: String) -> String:
+	for ending in [".dmp", ".script"]:
+		var path := crash_dir.path_join(report_id + ending)
+		if FileAccess.file_exists(path):
+			var time := FileAccess.get_modified_time(path)
+			return _utc(time) if time > 0 else ""
+	return ""
+
+
+# The engine keeps the IDs that the player agreed to beside the report. They go
+# only to Blazium Games.
+static func _player_ids(endpoint: String, crash_dir: String, report_id: String) -> Dictionary:
+	var path := crash_dir.path_join(report_id + ".player")
+	if endpoint != OFFICIAL_ENDPOINT or not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+
+
+static func _fill_report_fields(metadata: String, app_id: String, build_id: String, user_message: String, anonymous: bool, include_preview: bool = false, file_time: String = "", player_ids: Dictionary = {}) -> String:
 	var parsed: Variant = JSON.parse_string(metadata)
 	var meta: Dictionary = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 	if String(meta.get("app_id", "")).is_empty() and not app_id.is_empty():
@@ -303,7 +329,19 @@ static func _fill_report_fields(metadata: String, app_id: String, build_id: Stri
 		meta["build_id"] = build_id
 	meta["user_message"] = user_message
 	meta["anonymous"] = anonymous
+	if not meta.has("crashed_at") and not file_time.is_empty():
+		meta["crashed_at"] = file_time
+	# The same clock as the crash, so the service can tell how long ago it was.
+	meta["sent_at"] = _utc(int(Time.get_unix_time_from_system()))
 	var details: Variant = meta.get("metadata")
+	for key in ["install_id", "play_session_id"]:
+		meta.erase(key)
+		if not anonymous and player_ids.has(key):
+			meta[key] = player_ids[key]
+	if anonymous:
+		meta.erase("country_agreed")
+		if typeof(details) == TYPE_DICTIONARY and typeof(details.get("context")) == TYPE_DICTIONARY:
+			details.context.erase("session_id")
 	if typeof(details) == TYPE_DICTIONARY:
 		if not include_preview or details.get("kind") not in ["script_error", "hang"]:
 			details.erase("preview_jpeg")
