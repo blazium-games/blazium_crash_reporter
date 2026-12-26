@@ -41,42 +41,20 @@ jobs:
         working-directory: ci
         run: python -m unittest discover -v
 
-      - name: Download Blazium editor (nightly on blazium_4.8)
+      - name: Download the newest published Blazium editor of blazium_4.8
         id: editor
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          ENGINE_OUT="$(python3 ci/resolve_nightly_engine.py --fallback ci/BLAZIUM_REF)"
-          echo "$ENGINE_OUT"
-          SHA="$(printf '%s\n' "$ENGINE_OUT" | sed -n 's/^ref=//p')"
-          test -n "$SHA"
-          STATUS="$(curl -fsSL \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/blazium-games/blazium/compare/${SHA}...blazium_4.8" \
-            | jq -r '.status // empty')"
-          case "$STATUS" in
-            ahead|identical)
-              echo "nightly engine ${SHA} is contained in blazium_4.8"
-              ;;
-            *)
-              echo "nightly engine ${SHA} is not an ancestor of blazium_4.8 (status=${STATUS:-missing}); using the published nightly editor for Autowork only. Engine builds stay on blazium_4.8."
-              ;;
-          esac
-          LATEST="$(curl -fsSL https://cdn.blazium.app/catalog/versions/nightly/latest.json)"
-          VER="$(printf '%s' "$LATEST" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
+          # Release or nightly, whichever is newer. Engine builds stay on the tip of blazium_4.8.
+          RESOLVED="$(GITHUB_OUTPUT="" python3 ci/resolve_engine_build.py)"
+          echo "$RESOLVED"
+          VER="$(printf '%s\n' "$RESOLVED" | sed -n 's/^version=//p')"
+          ZIP_URL="$(printf '%s\n' "$RESOLVED" | sed -n 's/^linux_url=//p')"
+          test -n "$VER"
+          test -n "$ZIP_URL"
           echo "version=$VER" >> "$GITHUB_OUTPUT"
-          EDITORS_URL="https://cdn.blazium.app/nightly/${VER}/editors.json"
-          ZIP_URL="$(curl -fsSL "$EDITORS_URL" | python3 -c '
-          import json,sys
-          for e in json.load(sys.stdin):
-              name=e.get("filename","")
-              if name.endswith("linux.x86_64.zip") and ".mono." not in name:
-                  print(e["download_url"]); break
-          else:
-              raise SystemExit("linux editor zip not found")
-          ')"
           mkdir -p .ci/editor
           curl -fsSL "$ZIP_URL" -o .ci/editor/blazium.zip
           python3 - <<'PY'
