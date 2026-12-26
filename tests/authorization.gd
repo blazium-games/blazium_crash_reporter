@@ -19,6 +19,7 @@ func _check(ok: bool, description: String) -> void:
 
 
 func _test() -> void:
+	TranslationServer.set_locale("en")
 	var folder := OS.get_user_data_dir().path_join("test-%s" % Time.get_ticks_usec())
 	DirAccess.make_dir_recursive_absolute(folder)
 	for ext in ["dmp", "log", "json"]:
@@ -74,6 +75,14 @@ func _test() -> void:
 	main._on_preview()
 	_check(not include.button_pressed and main.get_node("%Details").visible, "Keep details available after an oversized preview")
 	_check(not main.get_node("%Contents").text.contains("Warehouse"), "Exclude invalid previews and their outlines")
+	main.get_node("%Details").hide()
+	var image := Image.create(8, 8, false, Image.FORMAT_RGB8)
+	image.fill(Color.BLUE)
+	var jpeg := Marshalls.raw_to_base64(image.save_jpg_to_buffer())
+	main.reports[0].metadata.metadata.preview_jpeg = jpeg
+	include.button_pressed = true
+	main._on_preview()
+	_check(main.get_node("%ImagePreview").visible and include.button_pressed, "Show a valid JPEG after consent")
 	main.get_node("%Details").hide()
 	main._on_discard()
 	_check(not include.visible, "Reset preview visibility")
@@ -137,6 +146,16 @@ func _test_sending(folder: String, main: Control) -> void:
 	var waiting := JSON.stringify({"ok": true, "uploads": {"dump": {"url": host + "/file"}}})
 
 	var out := []
+	# A successful HTTP status alone cannot remove a report without files.
+	for answer in ["<html>unavailable</html>", "{}", "null", '{"ok":false}', '{"success":false,"data":{"ok":true}}']:
+		out.clear()
+		_send(url, folder, false, out)
+		await _answer(server, 200, answer)
+		while out.is_empty():
+			await process_frame
+		_check(out[0] == Uploader.Result.FAILED, "Reject an unconfirmed receipt")
+		_check(_state(folder) == "shown", "Keep the report pending")
+	out.clear()
 	_send(url, folder, true, out)
 	var first := await _answer(server, 201, waiting)
 	var sent: Dictionary = JSON.parse_string(first.body)
@@ -160,6 +179,8 @@ func _test_sending(folder: String, main: Control) -> void:
 	_check(file.body == "dump" and out[0] == Uploader.Result.SENT and _state(folder) == "submitted", "Finish the first report")
 
 	for row in [
+		[200, {"ok": true, "repeated": true}, Uploader.Result.FILES_WAITING],
+		[200, {"ok": true, "repeated": true, "uploads": {"dump": null}}, Uploader.Result.FILES_WAITING],
 		[200, {"ok": true, "repeated": true, "uploads": {}}, Uploader.Result.SENT],
 		[201, {"ok": true, "uploads": {}, "uploads_refused": "daily_file_limit"}, Uploader.Result.FILES_REFUSED],
 		[201, {"ok": true, "uploads": {}}, Uploader.Result.FILES_WAITING],
@@ -174,6 +195,29 @@ func _test_sending(folder: String, main: Control) -> void:
 		while out.is_empty():
 			await process_frame
 		_check(out[0] == row[2], "Answer %s gave %s" % [row, out[0]])
+	# Exercise the window with a retry, an older service and a successful send.
+	main.endpoint = url
+	var copy: Button = main.get_node("%CopySupportCode")
+	for response in [
+		{"ok": true, "support_code": "3F9A-01BC", "uploads_refused": "daily_file_limit"},
+		{"ok": true, "support_code": "bad\nvalue", "uploads": {}},
+		{"ok": true, "uploads": {}},
+		{"data": {"ok": true, "support_code": "3F9A-01BC", "repeated": true, "uploads": {}}},
+	]:
+		main._refresh()
+		main.include_attachments.button_pressed = true
+		main._on_send()
+		_check(not copy.visible, "Hide the previous receipt while sending")
+		await _answer(server, 201, JSON.stringify(response))
+		while main.get_node("%Refresh").disabled:
+			await process_frame
+		var expected: bool = response.has("data") or response.has("uploads_refused")
+		_check(copy.visible == expected and main.support_code == ("3F9A-01BC" if expected else ""), "Show only a valid service code")
+	# The other report goes out of the way, so that this one is the last.
+	DirAccess.rename_absolute(folder.path_join(REPORT + ".dmp"), folder.path_join(REPORT + ".away"))
+	await _test_window(folder, main, server)
+	DirAccess.rename_absolute(folder.path_join(REPORT + ".away"), folder.path_join(REPORT + ".dmp"))
+	main.endpoint = ""
 	server.stop()
 
 	_check(Uploader.stable_report_id(GAME, "script-1", "") == "", "A short ID without details is not sent")
@@ -183,3 +227,119 @@ func _test_sending(folder: String, main: Control) -> void:
 		DirAccess.remove_absolute(folder.path_join(SENT + "." + ext))
 	main.report_id = ""
 	main._refresh()
+	_test_translations()
+
+
+# What the player sees when a report fails, arrives without files, and is saved.
+func _test_window(folder: String, main: Control, server: TCPServer) -> void:
+	var meta := {"app_id": GAME, "build_id": "0.1.0", "app_name": "Kart\nRacer", "contact_url": "javascript:alert(1)"}
+	var write := func() -> void:
+		var f := FileAccess.open(folder.path_join(SENT + ".json"), FileAccess.WRITE)
+		f.store_string(JSON.stringify(meta))
+		f.close()
+		DirAccess.remove_absolute(folder.path_join(SENT + ".state"))
+		main.seen.clear() # As in a new window.
+		main.report_id = SENT
+		main._refresh()
+	write.call()
+	var send: Button = main.get_node("%Send")
+	var save: Button = main.get_node("%SaveCopy")
+	var contact: LinkButton = main.get_node("%ContactLink")
+	_check(_state(folder) == "shown", "Remember that the player has seen the report")
+	Uploader.write_state(folder, SENT, "failed\nNo network")
+	main.seen.clear() # As in a new window.
+	main._refresh()
+	_check(_state(folder) == "shown", "Seeing it counts also after the engine could not send it")
+	_check(main.get_node("%Title").text == "Crash report: Kart Racer", "Name the game on one line")
+	_check(not contact.visible and contact.uri.is_empty(), "Open web and mail links only")
+	_check(not save.visible and send.text == "Send Report", "Offer a retry only after a failure")
+	meta.contact_url = "https://example.com/help"
+	write.call()
+	_check(contact.visible and contact.uri == meta.contact_url, "Show the developer's contact")
+
+	main.user_message.text = "I opened the map"
+	main.include_attachments.button_pressed = true
+	main._on_send()
+	await _answer(server, 500, "")
+	while main.get_node("%Refresh").disabled:
+		await process_frame
+	_check(send.text == "Try again" and save.visible, "Offer a retry and a copy")
+	_check(_state(folder) == "failed", "Let the engine offer a failed report once more")
+	main._refresh()
+	_check(_state(folder) == "failed", "A refresh keeps that")
+	main.include_attachments.button_pressed = true
+	main.user_message.text = "I opened the map"
+	main._offer_retry(true)
+	_check(main.user_message.text == "I opened the map" and main.include_attachments.button_pressed, "Keep the player's choices for the retry")
+	await _test_keyboard(main)
+
+	var copy := folder.path_join("copy.txt")
+	main._save_copy(copy)
+	var text := FileAccess.get_file_as_string(copy)
+	_check(text.contains("I opened the map") and FileAccess.get_file_as_string(folder.path_join("copy.dmp")) == "dump", "Save what the player chose")
+	DirAccess.remove_absolute(copy)
+	DirAccess.remove_absolute(folder.path_join("copy.dmp"))
+	main.include_attachments.button_pressed = false
+	main._save_copy(copy)
+	_check(not FileAccess.file_exists(folder.path_join("copy.dmp")), "Save no dump without consent")
+	DirAccess.remove_absolute(copy)
+
+	main.include_attachments.button_pressed = true
+	main._on_send()
+	await _answer(server, 201, JSON.stringify({"ok": true, "support_code": "3F9A-01BC", "uploads": {}}))
+	while main.get_node("%Refresh").disabled:
+		await process_frame
+	_check(send.text == "Try again" and main.include_attachments.button_pressed, "One press sends the missing files")
+	_check(main.reports_list.get_item_text(0).ends_with("files not sent"), "Say which report misses files")
+	main.include_attachments.button_pressed = false
+	main._on_send()
+	_check(not main.get_node("%Refresh").disabled and _state(folder) == "files not sent", "Never call a report complete without its files")
+	main.include_attachments.button_pressed = true
+	main._on_send()
+	await _answer(server, 200, JSON.stringify({"ok": true, "support_code": "3F9A-01BC", "repeated": true, "uploads": {}}))
+	while main.get_node("%Refresh").disabled:
+		await process_frame
+	_check(main.reports.is_empty() and send.disabled and not save.visible, "Nothing is left to send")
+	_check(contact.visible and main.support_code == "3F9A-01BC", "Keep the code and the contact after sending")
+	contact.hide()
+
+
+# Every control that is visible and enabled can be reached with Tab.
+func _test_keyboard(main: Control) -> void:
+	main.reports_list.grab_focus()
+	var reached := {}
+	for i in 30:
+		reached[root.gui_get_focus_owner()] = true
+		var key := InputEventKey.new()
+		key.keycode = KEY_TAB
+		key.pressed = true
+		root.push_input(key)
+		await process_frame
+	for control: Control in [
+		main.reports_list, main.user_message, main.send_anonymous, main.include_attachments,
+		main.get_node("%SaveCopy"), main.get_node("%ContactLink"), main.get_node("%Send"),
+		main.get_node("%Preview"), main.get_node("%Discard"), main.get_node("%Refresh"),
+	]:
+		_check(reached.has(control), "Tab does not reach %s" % control.name)
+
+
+# Every translation has every text, with the same placeholders.
+func _test_translations() -> void:
+	var paths: PackedStringArray = ProjectSettings.get_setting("internationalization/locale/translations")
+	_check(paths.size() == 8, "Expected eight translations")
+	var texts := {}
+	var scene := FileAccess.get_file_as_string("res://scenes/main.tscn")
+	for found in RegEx.create_from_string('(?m)^(?:placeholder_)?(?:text|title|ok_button_text) = "(.+)"$').search_all(scene):
+		texts[found.get_string(1)] = true
+	var code := FileAccess.get_file_as_string("res://scripts/main.gd")
+	for found in RegEx.create_from_string('(?:tr\\(|status\\.text = |%Send\\.text = |kind = |kind := | else )"([^"]+)"').search_all(code):
+		texts[found.get_string(1)] = true
+	texts.erase("Blazium Crash Reporter")
+	_check(texts.size() > 35, "Expected to find the texts of the window")
+	for path in paths:
+		var translation: Translation = load(path)
+		for text: String in texts:
+			var translated := String(translation.get_message(text))
+			_check(not translated.is_empty(), "%s misses: %s" % [path, text])
+			for mark in ["%s", "%d"]:
+				_check(translated.count(mark) == text.count(mark), "%s breaks a placeholder: %s" % [path, text])

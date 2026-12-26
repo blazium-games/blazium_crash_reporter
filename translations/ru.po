@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Privacy policy"
+msgstr "Политика конфиденциальности"
+
+msgid "What happened?"
+msgstr "Что произошло?"
+
+msgid "Include dump and available log (may contain personal information)"
+msgstr "Приложить дамп памяти и журнал, если он есть (могут содержать личные данные)"
+
+msgid "Send Report"
+msgstr "Отправить отчёт"
+
+msgid "Try again"
+msgstr "Повторить"
+
+msgid "View details"
+msgstr "Подробности"
+
+msgid "Discard"
+msgstr "Удалить"
+
+msgid "Refresh"
+msgstr "Обновить"
+
+msgid "Report details"
+msgstr "Подробности отчёта"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Save a copy"
+msgstr "Сохранить копию"
+
+msgid "Contact the developer"
+msgstr "Связаться с разработчиком"
+
+msgid "Restart the game"
+msgstr "Перезапустить игру"
+
+msgid "Crash"
+msgstr "Сбой"
+
+msgid "Freeze"
+msgstr "Зависание"
+
+msgid "Script error"
+msgstr "Ошибка скрипта"
+
+msgid "files not sent"
+msgstr "файлы не отправлены"
+
+msgid "Crash report: %s"
+msgstr "Отчёт о сбое: %s"
+
+msgid "Copy support code  %s"
+msgstr "Скопировать код поддержки  %s"
+
+msgid "Copied support code  %s"
+msgstr "Код поддержки скопирован  %s"
+
+msgid "Crash directory not found: %s"
+msgstr "Папка с отчётами не найдена: %s"
+
+msgid "Reports waiting: %d"
+msgstr "Отчётов в ожидании: %d"
+
+msgid "No pending crash reports."
+msgstr "Нет отчётов в ожидании."
+
+msgid "Report discarded."
+msgstr "Отчёт удалён."
+
+msgid "Select a report first."
+msgstr "Сначала выберите отчёт."
+
+msgid "Uploading report..."
+msgstr "Отправка отчёта..."
+
+msgid "Thank you. Your report has been sent."
+msgstr "Спасибо. Отчёт отправлен."
+
+msgid "This app ID or build is not registered, so the report was not accepted. It is still saved here."
+msgstr "Этот ID приложения или сборка не зарегистрированы, поэтому отчёт не принят. Он сохранён здесь."
+
+msgid "This project is not taking crash reports right now. Your report is still saved here."
+msgstr "Этот проект сейчас не принимает отчёты о сбоях. Ваш отчёт сохранён здесь."
+
+msgid "The crash dump could not be found. To send the report without it, turn off the dump and log."
+msgstr "Дамп не найден. Чтобы отправить отчёт без него, снимите флажок для дампа и журнала."
+
+msgid "This destination cannot accept official reports. Check your application configuration."
+msgstr "Этот адрес не принимает официальные отчёты. Проверьте настройки приложения."
+
+msgid "Could not preview the image. The image and scene outline are excluded."
+msgstr "Не удалось показать изображение. Изображение и структура сцены не будут отправлены."
+
+msgid "Copy saved. You can send it to the developer yourself."
+msgstr "Копия сохранена. Вы можете сами отправить её разработчику."
+
+msgid "The copy could not be saved."
+msgstr "Не удалось сохранить копию."
+
+msgid "The game could not be started. Please start it yourself."
+msgstr "Не удалось запустить игру. Запустите её сами."
+
+msgid "A report was saved on this device. Nothing is sent until you press Send Report."
+msgstr "Отчёт сохранён на этом устройстве. Ничего не будет отправлено, пока вы не нажмёте «Отправить отчёт»."
+
+msgid "Send anonymously (your text and files can still identify you)"
+msgstr "Отправить анонимно (по тексту и файлам вас всё же можно узнать)"
+
+msgid "Include scene outline and image, if available"
+msgstr "Приложить структуру сцены и изображение, если есть"
+
+msgid "The report could not be deleted completely."
+msgstr "Не удалось полностью удалить отчёт."
+
+msgid "This report has arrived, only its files are missing. To send them, turn on the dump and log first."
+msgstr "Этот отчёт получен, не хватает только файлов. Чтобы отправить их, сначала установите флажок для дампа и журнала."
+
+msgid "This report has arrived, but its dump is no longer on this device."
+msgstr "Этот отчёт получен, но дампа больше нет на этом устройстве."
+
+msgid "Your report arrived, but not all of its files. They are still saved on this device. Select Try again to send what is missing."
+msgstr "Отчёт получен, но дошли не все файлы. Они сохранены на этом устройстве. Нажмите «Повторить», чтобы отправить недостающее."
+
+msgid "Your report arrived. This game cannot take more files right now. They are still saved on this device. Try again in 24 hours."
+msgstr "Отчёт получен. Сейчас эта игра больше не принимает файлы. Они сохранены на этом устройстве. Попробуйте снова через 24 часа."
+
+msgid "Too many reports. Yours is still saved on this device. Please try again later."
+msgstr "Слишком много отчётов. Ваш отчёт сохранён на этом устройстве. Попробуйте позже."
+
+msgid "Upload failed. Your report is still saved on this device. Check your connection and try again."
+msgstr "Не удалось отправить. Отчёт сохранён на этом устройстве. Проверьте подключение и попробуйте ещё раз."
+
+msgid "This report cannot be sent. Its app ID or build ID is missing, not valid, or belongs to another app."
+msgstr "Этот отчёт нельзя отправить. ID приложения или сборки отсутствует, неверен или относится к другому приложению."
+
+msgid "Copy saved, with the dump as a second file. You can send both to the developer yourself."
+msgstr "Копия сохранена, дамп — вторым файлом. Вы можете сами отправить оба файла разработчику."

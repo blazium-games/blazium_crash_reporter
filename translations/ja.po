@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Privacy policy"
+msgstr "プライバシーポリシー"
+
+msgid "What happened?"
+msgstr "何が起こりましたか？"
+
+msgid "Include dump and available log (may contain personal information)"
+msgstr "メモリダンプと、あればログを含める（個人情報が含まれる場合があります）"
+
+msgid "Send Report"
+msgstr "レポートを送信"
+
+msgid "Try again"
+msgstr "再試行"
+
+msgid "View details"
+msgstr "詳細を見る"
+
+msgid "Discard"
+msgstr "破棄"
+
+msgid "Refresh"
+msgstr "更新"
+
+msgid "Report details"
+msgstr "レポートの詳細"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Save a copy"
+msgstr "コピーを保存"
+
+msgid "Contact the developer"
+msgstr "開発者に連絡"
+
+msgid "Restart the game"
+msgstr "ゲームを再起動"
+
+msgid "Crash"
+msgstr "クラッシュ"
+
+msgid "Freeze"
+msgstr "フリーズ"
+
+msgid "Script error"
+msgstr "スクリプトエラー"
+
+msgid "files not sent"
+msgstr "ファイル未送信"
+
+msgid "Crash report: %s"
+msgstr "クラッシュレポート：%s"
+
+msgid "Copy support code  %s"
+msgstr "サポートコードをコピー  %s"
+
+msgid "Copied support code  %s"
+msgstr "サポートコードをコピーしました  %s"
+
+msgid "Crash directory not found: %s"
+msgstr "レポートのフォルダーが見つかりません：%s"
+
+msgid "Reports waiting: %d"
+msgstr "保留中のレポート：%d"
+
+msgid "No pending crash reports."
+msgstr "保留中のレポートはありません。"
+
+msgid "Report discarded."
+msgstr "レポートを破棄しました。"
+
+msgid "Select a report first."
+msgstr "先にレポートを選んでください。"
+
+msgid "Uploading report..."
+msgstr "レポートを送信中..."
+
+msgid "Thank you. Your report has been sent."
+msgstr "ありがとうございます。レポートを送信しました。"
+
+msgid "This app ID or build is not registered, so the report was not accepted. It is still saved here."
+msgstr "このアプリIDまたはビルドは登録されていないため、レポートは受け付けられませんでした。レポートはここに保存されています。"
+
+msgid "This project is not taking crash reports right now. Your report is still saved here."
+msgstr "このプロジェクトは現在クラッシュレポートを受け付けていません。レポートはここに保存されています。"
+
+msgid "The crash dump could not be found. To send the report without it, turn off the dump and log."
+msgstr "メモリダンプが見つかりません。ダンプなしで送信するには、メモリダンプとログのチェックを外してください。"
+
+msgid "This destination cannot accept official reports. Check your application configuration."
+msgstr "この送信先は公式レポートを受け付けられません。アプリの設定を確認してください。"
+
+msgid "Could not preview the image. The image and scene outline are excluded."
+msgstr "画像を表示できません。画像とシーン構成は送信されません。"
+
+msgid "Copy saved. You can send it to the developer yourself."
+msgstr "コピーを保存しました。ご自身で開発者に送ることができます。"
+
+msgid "The copy could not be saved."
+msgstr "コピーを保存できませんでした。"
+
+msgid "The game could not be started. Please start it yourself."
+msgstr "ゲームを起動できませんでした。ご自身で起動してください。"
+
+msgid "A report was saved on this device. Nothing is sent until you press Send Report."
+msgstr "レポートがこの端末に保存されました。「レポートを送信」を押すまで、何も送信されません。"
+
+msgid "Send anonymously (your text and files can still identify you)"
+msgstr "匿名で送信する（文章やファイルから本人が特定される場合があります）"
+
+msgid "Include scene outline and image, if available"
+msgstr "シーン構成と画像があれば含める"
+
+msgid "The report could not be deleted completely."
+msgstr "レポートを完全には削除できませんでした。"
+
+msgid "This report has arrived, only its files are missing. To send them, turn on the dump and log first."
+msgstr "このレポートは届いていますが、ファイルがまだです。送信するには、先にメモリダンプとログにチェックを入れてください。"
+
+msgid "This report has arrived, but its dump is no longer on this device."
+msgstr "このレポートは届いていますが、メモリダンプはこの端末にもうありません。"
+
+msgid "Your report arrived, but not all of its files. They are still saved on this device. Select Try again to send what is missing."
+msgstr "レポートは届きましたが、一部のファイルが届いていません。ファイルはこの端末に保存されています。「再試行」を選ぶと、足りない分を送信できます。"
+
+msgid "Your report arrived. This game cannot take more files right now. They are still saved on this device. Try again in 24 hours."
+msgstr "レポートは届きました。このゲームは今これ以上ファイルを受け取れません。ファイルはこの端末に保存されています。24時間後にもう一度お試しください。"
+
+msgid "Too many reports. Yours is still saved on this device. Please try again later."
+msgstr "現在レポートが多すぎます。このレポートはこの端末に保存されています。後でもう一度お試しください。"
+
+msgid "Upload failed. Your report is still saved on this device. Check your connection and try again."
+msgstr "送信に失敗しました。レポートはこの端末に保存されています。接続を確認して、もう一度お試しください。"
+
+msgid "This report cannot be sent. Its app ID or build ID is missing, not valid, or belongs to another app."
+msgstr "このレポートは送信できません。アプリIDまたはビルドIDがないか、正しくないか、別のアプリのものです。"
+
+msgid "Copy saved, with the dump as a second file. You can send both to the developer yourself."
+msgstr "コピーを保存しました。メモリダンプは別のファイルです。両方をご自身で開発者に送ることができます。"

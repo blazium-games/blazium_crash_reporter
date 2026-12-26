@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Privacy policy"
+msgstr "隐私政策"
+
+msgid "What happened?"
+msgstr "发生了什么？"
+
+msgid "Include dump and available log (may contain personal information)"
+msgstr "包含内存转储和日志（如有，可能含有个人信息）"
+
+msgid "Send Report"
+msgstr "发送报告"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "View details"
+msgstr "查看详情"
+
+msgid "Discard"
+msgstr "丢弃"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Report details"
+msgstr "报告详情"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Save a copy"
+msgstr "保存副本"
+
+msgid "Contact the developer"
+msgstr "联系开发者"
+
+msgid "Restart the game"
+msgstr "重新启动游戏"
+
+msgid "Crash"
+msgstr "崩溃"
+
+msgid "Freeze"
+msgstr "卡死"
+
+msgid "Script error"
+msgstr "脚本错误"
+
+msgid "files not sent"
+msgstr "文件未发送"
+
+msgid "Crash report: %s"
+msgstr "崩溃报告：%s"
+
+msgid "Copy support code  %s"
+msgstr "复制支持代码  %s"
+
+msgid "Copied support code  %s"
+msgstr "已复制支持代码  %s"
+
+msgid "Crash directory not found: %s"
+msgstr "找不到报告文件夹：%s"
+
+msgid "Reports waiting: %d"
+msgstr "待处理的报告：%d"
+
+msgid "No pending crash reports."
+msgstr "没有待处理的报告。"
+
+msgid "Report discarded."
+msgstr "报告已丢弃。"
+
+msgid "Select a report first."
+msgstr "请先选择一份报告。"
+
+msgid "Uploading report..."
+msgstr "正在发送报告……"
+
+msgid "Thank you. Your report has been sent."
+msgstr "谢谢。你的报告已发送。"
+
+msgid "This app ID or build is not registered, so the report was not accepted. It is still saved here."
+msgstr "此应用 ID 或版本未注册，因此报告未被接受。报告仍保存在这里。"
+
+msgid "This project is not taking crash reports right now. Your report is still saved here."
+msgstr "此项目目前不接收崩溃报告。你的报告仍保存在这里。"
+
+msgid "The crash dump could not be found. To send the report without it, turn off the dump and log."
+msgstr "找不到内存转储。若要发送不含转储的报告，请取消勾选内存转储和日志。"
+
+msgid "This destination cannot accept official reports. Check your application configuration."
+msgstr "此地址无法接收官方报告。请检查应用配置。"
+
+msgid "Could not preview the image. The image and scene outline are excluded."
+msgstr "无法预览图像。图像和场景结构将不会发送。"
+
+msgid "Copy saved. You can send it to the developer yourself."
+msgstr "副本已保存。你可以自行发送给开发者。"
+
+msgid "The copy could not be saved."
+msgstr "无法保存副本。"
+
+msgid "The game could not be started. Please start it yourself."
+msgstr "无法启动游戏。请自行启动。"
+
+msgid "A report was saved on this device. Nothing is sent until you press Send Report."
+msgstr "报告已保存在此设备上。在你选择“发送报告”之前，不会发送任何内容。"
+
+msgid "Send anonymously (your text and files can still identify you)"
+msgstr "匿名发送（你的文字和文件仍可能暴露你的身份）"
+
+msgid "Include scene outline and image, if available"
+msgstr "包含场景结构和图像（如有）"
+
+msgid "The report could not be deleted completely."
+msgstr "未能完全删除报告。"
+
+msgid "This report has arrived, only its files are missing. To send them, turn on the dump and log first."
+msgstr "此报告已送达，只缺少文件。若要发送文件，请先勾选内存转储和日志。"
+
+msgid "This report has arrived, but its dump is no longer on this device."
+msgstr "此报告已送达，但其内存转储已不在此设备上。"
+
+msgid "Your report arrived, but not all of its files. They are still saved on this device. Select Try again to send what is missing."
+msgstr "报告已送达，但并非所有文件都已送达。文件仍保存在此设备上。选择“重试”即可发送缺少的部分。"
+
+msgid "Your report arrived. This game cannot take more files right now. They are still saved on this device. Try again in 24 hours."
+msgstr "报告已送达。此游戏目前无法接收更多文件。文件仍保存在此设备上。请在 24 小时后重试。"
+
+msgid "Too many reports. Yours is still saved on this device. Please try again later."
+msgstr "目前报告过多。你的报告仍保存在此设备上。请稍后重试。"
+
+msgid "Upload failed. Your report is still saved on this device. Check your connection and try again."
+msgstr "发送失败。你的报告仍保存在此设备上。请检查网络连接后重试。"
+
+msgid "This report cannot be sent. Its app ID or build ID is missing, not valid, or belongs to another app."
+msgstr "无法发送此报告。应用 ID 或版本 ID 缺失、无效或属于其他应用。"
+
+msgid "Copy saved, with the dump as a second file. You can send both to the developer yourself."
+msgstr "副本已保存，内存转储为第二个文件。你可以自行将两个文件发送给开发者。"

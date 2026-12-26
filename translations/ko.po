@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: ko\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Privacy policy"
+msgstr "개인정보 처리방침"
+
+msgid "What happened?"
+msgstr "무슨 일이 있었나요?"
+
+msgid "Include dump and available log (may contain personal information)"
+msgstr "메모리 덤프와 로그(있는 경우) 포함(개인정보가 들어 있을 수 있음)"
+
+msgid "Send Report"
+msgstr "보고서 보내기"
+
+msgid "Try again"
+msgstr "다시 시도"
+
+msgid "View details"
+msgstr "자세히 보기"
+
+msgid "Discard"
+msgstr "삭제"
+
+msgid "Refresh"
+msgstr "새로 고침"
+
+msgid "Report details"
+msgstr "보고서 세부 정보"
+
+msgid "Close"
+msgstr "닫기"
+
+msgid "Save a copy"
+msgstr "사본 저장"
+
+msgid "Contact the developer"
+msgstr "개발자에게 문의"
+
+msgid "Restart the game"
+msgstr "게임 다시 시작"
+
+msgid "Crash"
+msgstr "충돌"
+
+msgid "Freeze"
+msgstr "멈춤"
+
+msgid "Script error"
+msgstr "스크립트 오류"
+
+msgid "files not sent"
+msgstr "파일 전송 안 됨"
+
+msgid "Crash report: %s"
+msgstr "충돌 보고서: %s"
+
+msgid "Copy support code  %s"
+msgstr "지원 코드 복사  %s"
+
+msgid "Copied support code  %s"
+msgstr "지원 코드 복사됨  %s"
+
+msgid "Crash directory not found: %s"
+msgstr "보고서 폴더를 찾을 수 없음: %s"
+
+msgid "Reports waiting: %d"
+msgstr "대기 중인 보고서: %d"
+
+msgid "No pending crash reports."
+msgstr "대기 중인 보고서가 없습니다."
+
+msgid "Report discarded."
+msgstr "보고서를 삭제했습니다."
+
+msgid "Select a report first."
+msgstr "먼저 보고서를 선택하세요."
+
+msgid "Uploading report..."
+msgstr "보고서를 보내는 중..."
+
+msgid "Thank you. Your report has been sent."
+msgstr "감사합니다. 보고서를 보냈습니다."
+
+msgid "This app ID or build is not registered, so the report was not accepted. It is still saved here."
+msgstr "이 앱 ID 또는 빌드가 등록되어 있지 않아 보고서가 접수되지 않았습니다. 보고서는 여기에 저장되어 있습니다."
+
+msgid "This project is not taking crash reports right now. Your report is still saved here."
+msgstr "이 프로젝트는 현재 충돌 보고서를 받지 않습니다. 보고서는 여기에 저장되어 있습니다."
+
+msgid "The crash dump could not be found. To send the report without it, turn off the dump and log."
+msgstr "메모리 덤프를 찾을 수 없습니다. 덤프 없이 보내려면 메모리 덤프와 로그 포함을 해제하세요."
+
+msgid "This destination cannot accept official reports. Check your application configuration."
+msgstr "이 주소는 공식 보고서를 받을 수 없습니다. 앱 설정을 확인하세요."
+
+msgid "Could not preview the image. The image and scene outline are excluded."
+msgstr "이미지를 표시할 수 없습니다. 이미지와 장면 구조는 제외됩니다."
+
+msgid "Copy saved. You can send it to the developer yourself."
+msgstr "사본을 저장했습니다. 개발자에게 직접 보낼 수 있습니다."
+
+msgid "The copy could not be saved."
+msgstr "사본을 저장하지 못했습니다."
+
+msgid "The game could not be started. Please start it yourself."
+msgstr "게임을 시작하지 못했습니다. 직접 시작해 주세요."
+
+msgid "A report was saved on this device. Nothing is sent until you press Send Report."
+msgstr "이 기기에 보고서가 저장되었습니다. \"보고서 보내기\"를 누르기 전에는 아무것도 전송되지 않습니다."
+
+msgid "Send anonymously (your text and files can still identify you)"
+msgstr "익명으로 보내기(글과 파일로 누구인지 알 수 있는 경우가 있음)"
+
+msgid "Include scene outline and image, if available"
+msgstr "장면 구조와 이미지가 있으면 포함"
+
+msgid "The report could not be deleted completely."
+msgstr "보고서를 완전히 삭제하지 못했습니다."
+
+msgid "This report has arrived, only its files are missing. To send them, turn on the dump and log first."
+msgstr "이 보고서는 도착했지만 파일은 아직 도착하지 않았습니다. 파일을 보내려면 먼저 메모리 덤프와 로그 포함을 선택하세요."
+
+msgid "This report has arrived, but its dump is no longer on this device."
+msgstr "이 보고서는 도착했지만 메모리 덤프가 더 이상 이 기기에 없습니다."
+
+msgid "Your report arrived, but not all of its files. They are still saved on this device. Select Try again to send what is missing."
+msgstr "보고서는 도착했지만 일부 파일이 도착하지 않았습니다. 파일은 이 기기에 저장되어 있습니다. \"다시 시도\"를 선택하면 빠진 파일을 보냅니다."
+
+msgid "Your report arrived. This game cannot take more files right now. They are still saved on this device. Try again in 24 hours."
+msgstr "보고서가 도착했습니다. 이 게임은 지금 더 이상 파일을 받을 수 없습니다. 파일은 이 기기에 저장되어 있습니다. 24시간 후에 다시 시도하세요."
+
+msgid "Too many reports. Yours is still saved on this device. Please try again later."
+msgstr "현재 보고서가 너무 많습니다. 이 보고서는 이 기기에 저장되어 있습니다. 나중에 다시 시도하세요."
+
+msgid "Upload failed. Your report is still saved on this device. Check your connection and try again."
+msgstr "전송하지 못했습니다. 보고서는 이 기기에 저장되어 있습니다. 연결을 확인하고 다시 시도하세요."
+
+msgid "This report cannot be sent. Its app ID or build ID is missing, not valid, or belongs to another app."
+msgstr "이 보고서는 보낼 수 없습니다. 앱 ID나 빌드 ID가 없거나 올바르지 않거나 다른 앱의 것입니다."
+
+msgid "Copy saved, with the dump as a second file. You can send both to the developer yourself."
+msgstr "사본을 저장했습니다. 메모리 덤프는 두 번째 파일입니다. 두 파일을 개발자에게 직접 보낼 수 있습니다."

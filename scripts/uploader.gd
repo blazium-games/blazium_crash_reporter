@@ -37,6 +37,10 @@ static func is_blazium_games_endpoint(endpoint: String) -> bool:
 	return low.contains("/api/v1/public/crashes")
 
 
+class Receipt:
+	var support_code := ""
+
+
 static func upload(
 	endpoint: String,
 	app_id: String,
@@ -46,8 +50,11 @@ static func upload(
 	include_attachments: bool,
 	user_message: String,
 	anonymous: bool,
-	include_preview: bool = false
+	include_preview: bool = false,
+	receipt: Receipt = null
 ) -> Result:
+	if receipt != null:
+		receipt.support_code = ""
 	if not valid_identity(app_id, build_id):
 		return Result.FAILED
 	if OFFICIAL_APPS.has(app_id) and endpoint != OFFICIAL_ENDPOINT:
@@ -69,7 +76,7 @@ static func upload(
 		log_bytes = _read_log_bytes(crash_dir, report_id)
 
 	if is_blazium_games_endpoint(endpoint):
-		return await _upload_two_step(endpoint, app_id, build_id, crash_dir, report_id, client_id, metadata, dump, log_bytes)
+		return await _upload_two_step(endpoint, app_id, build_id, crash_dir, report_id, client_id, metadata, dump, log_bytes, receipt)
 
 	return await _upload_multipart_legacy(endpoint, app_id, build_id, crash_dir, report_id, include_attachments, metadata, dump, log_bytes)
 
@@ -142,7 +149,8 @@ static func _upload_two_step(
 	client_id: String,
 	metadata: String,
 	dump: PackedByteArray,
-	log_bytes: PackedByteArray
+	log_bytes: PackedByteArray,
+	receipt: Receipt
 ) -> Result:
 	var payload := _report_payload(metadata, app_id, not dump.is_empty(), not log_bytes.is_empty())
 	payload["reads_upload_refusals"] = true
@@ -161,7 +169,8 @@ static func _upload_two_step(
 	var resp := await _http_send(endpoint, headers, HTTPClient.METHOD_POST, body_bytes)
 	var code: int = int(resp.get("code", 0))
 	var resp_body: PackedByteArray = resp.get("body", PackedByteArray())
-	var resp_json: Variant = JSON.parse_string(resp_body.get_string_from_utf8())
+	var parsed := JSON.new()
+	var resp_json: Variant = parsed.data if parsed.parse(resp_body.get_string_from_utf8()) == OK else null
 	if code == 429:
 		return Result.BUSY
 	if code == 403:
@@ -174,12 +183,23 @@ static func _upload_two_step(
 		var inner: Variant = resp_json.get("data", resp_json)
 		if typeof(inner) == TYPE_DICTIONARY:
 			data = inner
+	# A proxy may return HTTP 200 with HTML or an error envelope. Never
+	# mark the report submitted until the service acknowledges it.
+	if data.get("ok") != true or resp_json.get("success", true) != true:
+		return Result.FAILED
+	if endpoint == OFFICIAL_ENDPOINT and (not data.get("id") is String or data.id.is_empty()):
+		return Result.FAILED
+	# A report can be found even if an attachment needs a retry.
+	var support_code: Variant = data.get("support_code")
+	if receipt != null and support_code is String and support_code.length() == 9:
+		if RegEx.create_from_string("^[A-Z0-9_]{4}-[A-Z0-9_]{4}$").search(support_code) != null:
+			receipt.support_code = support_code
 	# The report is safe now. Its files stay on the list until they arrive too.
 	var has_files := not dump.is_empty() or not log_bytes.is_empty()
-	_write_state(crash_dir, report_id, "files not sent" if has_files else "submitted")
+	write_state(crash_dir, report_id, "files not sent" if has_files else "submitted")
 	if has_files and not str(data.get("uploads_refused", "")).is_empty():
 		return Result.FILES_REFUSED
-	var repeated: bool = data.get("repeated") == true
+	var repeated: bool = data.get("repeated") == true and data.get("uploads") is Dictionary
 	var uploads: Variant = data.get("uploads", {})
 	var complete := true
 	for kind in ["dump", "log"]:
@@ -188,7 +208,7 @@ static func _upload_two_step(
 			continue
 		var info: Variant = uploads.get(kind) if typeof(uploads) == TYPE_DICTIONARY else null
 		# A repeated report gets no address for a file that arrived the first time.
-		if info == null and repeated:
+		if repeated and not uploads.has(kind):
 			continue
 		var url := str(info.get("url", "")).strip_edges() if typeof(info) == TYPE_DICTIONARY else ""
 		if url.is_empty() or (endpoint == OFFICIAL_ENDPOINT and not url.begins_with(OFFICIAL_UPLOADS)):
@@ -203,7 +223,7 @@ static func _upload_two_step(
 			complete = false
 	if not complete:
 		return Result.FILES_WAITING
-	_write_state(crash_dir, report_id, "submitted")
+	write_state(crash_dir, report_id, "submitted")
 	return Result.SENT
 
 
@@ -214,7 +234,7 @@ static func _error_code(answer: Variant) -> int:
 	return int(inner.get("code", 0)) if typeof(inner) == TYPE_DICTIONARY else int(answer.get("code", 0))
 
 
-static func _write_state(crash_dir: String, report_id: String, value: String) -> void:
+static func write_state(crash_dir: String, report_id: String, value: String) -> void:
 	var state := FileAccess.open(crash_dir.path_join(report_id + ".state"), FileAccess.WRITE)
 	if state:
 		state.store_string(value)
@@ -250,7 +270,7 @@ static func _upload_multipart_legacy(
 	var resp := await _http_send(endpoint, headers, HTTPClient.METHOD_POST, body)
 	var response_code: int = int(resp.get("code", 0))
 	if response_code >= 200 and response_code < 300:
-		_write_state(crash_dir, report_id, "submitted")
+		write_state(crash_dir, report_id, "submitted")
 		return Result.SENT
 	return Result.BUSY if response_code == 429 else Result.FAILED
 
@@ -269,6 +289,8 @@ static func _http_send(url: String, headers: PackedStringArray, method: HTTPClie
 		return {"code": 0, "body": PackedByteArray()}
 	var result: Array = await http.request_completed
 	http.queue_free()
+	if result[0] != HTTPRequest.RESULT_SUCCESS:
+		return {"code": 0, "body": PackedByteArray()}
 	return {"code": int(result[1]), "body": result[3]}
 
 

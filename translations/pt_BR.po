@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Privacy policy"
+msgstr "Política de privacidade"
+
+msgid "What happened?"
+msgstr "O que aconteceu?"
+
+msgid "Include dump and available log (may contain personal information)"
+msgstr "Incluir o despejo de memória e o log, se houver (podem conter dados pessoais)"
+
+msgid "Send Report"
+msgstr "Enviar relatório"
+
+msgid "Try again"
+msgstr "Tentar novamente"
+
+msgid "View details"
+msgstr "Ver detalhes"
+
+msgid "Discard"
+msgstr "Descartar"
+
+msgid "Refresh"
+msgstr "Atualizar"
+
+msgid "Report details"
+msgstr "Detalhes do relatório"
+
+msgid "Close"
+msgstr "Fechar"
+
+msgid "Save a copy"
+msgstr "Salvar uma cópia"
+
+msgid "Contact the developer"
+msgstr "Falar com o desenvolvedor"
+
+msgid "Restart the game"
+msgstr "Reiniciar o jogo"
+
+msgid "Crash"
+msgstr "Falha"
+
+msgid "Freeze"
+msgstr "Travamento"
+
+msgid "Script error"
+msgstr "Erro de script"
+
+msgid "files not sent"
+msgstr "arquivos não enviados"
+
+msgid "Crash report: %s"
+msgstr "Relatório de falha: %s"
+
+msgid "Copy support code  %s"
+msgstr "Copiar código de suporte  %s"
+
+msgid "Copied support code  %s"
+msgstr "Código de suporte copiado  %s"
+
+msgid "Crash directory not found: %s"
+msgstr "Pasta de relatórios não encontrada: %s"
+
+msgid "Reports waiting: %d"
+msgstr "Relatórios pendentes: %d"
+
+msgid "No pending crash reports."
+msgstr "Nenhum relatório pendente."
+
+msgid "Report discarded."
+msgstr "Relatório descartado."
+
+msgid "Select a report first."
+msgstr "Primeiro escolha um relatório."
+
+msgid "Uploading report..."
+msgstr "Enviando o relatório..."
+
+msgid "Thank you. Your report has been sent."
+msgstr "Obrigado. Seu relatório foi enviado."
+
+msgid "This app ID or build is not registered, so the report was not accepted. It is still saved here."
+msgstr "Este ID de aplicativo ou esta versão não está registrado, por isso o relatório não foi aceito. Ele continua salvo aqui."
+
+msgid "This project is not taking crash reports right now. Your report is still saved here."
+msgstr "Este projeto não está aceitando relatórios no momento. Seu relatório continua salvo aqui."
+
+msgid "The crash dump could not be found. To send the report without it, turn off the dump and log."
+msgstr "O despejo de memória não foi encontrado. Para enviar o relatório sem ele, desmarque o despejo e o log."
+
+msgid "This destination cannot accept official reports. Check your application configuration."
+msgstr "Este destino não pode aceitar relatórios oficiais. Verifique a configuração do aplicativo."
+
+msgid "Could not preview the image. The image and scene outline are excluded."
+msgstr "Não foi possível mostrar a imagem. A imagem e a estrutura da cena não serão enviadas."
+
+msgid "Copy saved. You can send it to the developer yourself."
+msgstr "Cópia salva. Você mesmo pode enviá-la ao desenvolvedor."
+
+msgid "The copy could not be saved."
+msgstr "Não foi possível salvar a cópia."
+
+msgid "The game could not be started. Please start it yourself."
+msgstr "Não foi possível iniciar o jogo. Inicie-o você mesmo."
+
+msgid "A report was saved on this device. Nothing is sent until you press Send Report."
+msgstr "Um relatório foi salvo neste dispositivo. Nada é enviado até você escolher \"Enviar relatório\"."
+
+msgid "Send anonymously (your text and files can still identify you)"
+msgstr "Enviar anonimamente (seu texto e seus arquivos ainda podem identificar você)"
+
+msgid "Include scene outline and image, if available"
+msgstr "Incluir a estrutura da cena e a imagem, se houver"
+
+msgid "The report could not be deleted completely."
+msgstr "Não foi possível excluir o relatório por completo."
+
+msgid "This report has arrived, only its files are missing. To send them, turn on the dump and log first."
+msgstr "Este relatório já chegou, só faltam os arquivos. Para enviá-los, marque primeiro o despejo de memória e o log."
+
+msgid "This report has arrived, but its dump is no longer on this device."
+msgstr "Este relatório já chegou, mas o despejo de memória não está mais neste dispositivo."
+
+msgid "Your report arrived, but not all of its files. They are still saved on this device. Select Try again to send what is missing."
+msgstr "Seu relatório chegou, mas nem todos os arquivos. Eles continuam salvos neste dispositivo. Escolha \"Tentar novamente\" para enviar o que falta."
+
+msgid "Your report arrived. This game cannot take more files right now. They are still saved on this device. Try again in 24 hours."
+msgstr "Seu relatório chegou. Este jogo não aceita mais arquivos no momento. Eles continuam salvos neste dispositivo. Tente novamente em 24 horas."
+
+msgid "Too many reports. Yours is still saved on this device. Please try again later."
+msgstr "Relatórios demais. O seu continua salvo neste dispositivo. Tente novamente mais tarde."
+
+msgid "Upload failed. Your report is still saved on this device. Check your connection and try again."
+msgstr "Falha no envio. Seu relatório continua salvo neste dispositivo. Verifique sua conexão e tente novamente."
+
+msgid "This report cannot be sent. Its app ID or build ID is missing, not valid, or belongs to another app."
+msgstr "Este relatório não pode ser enviado. O ID do aplicativo ou da versão está ausente, é inválido ou pertence a outro aplicativo."
+
+msgid "Copy saved, with the dump as a second file. You can send both to the developer yourself."
+msgstr "Cópia salva, com o despejo de memória em um segundo arquivo. Você mesmo pode enviar os dois ao desenvolvedor."

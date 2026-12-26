@@ -62,21 +62,24 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="BgPanel/Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SmallHeaderLabel"
 text = "Blazium Crash Reporter"
 horizontal_alignment = 1
+text_overrun_behavior = 3
 
 [node name="Consent" type="Label" parent="BgPanel/Margin/VBox"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-text = "A report was saved on this device. Nothing is uploaded until you confirm."
+text = "A report was saved on this device. Nothing is sent until you press Send Report."
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="PrivacyLink" type="LinkButton" parent="BgPanel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 2
 text = "Privacy policy"
 
 [node name="VSplitContainer" type="VSplitContainer" parent="BgPanel/Margin/VBox"]
@@ -86,7 +89,7 @@ collapse_mode = 1
 
 [node name="Reports" type="ItemList" parent="BgPanel/Margin/VBox/VSplitContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 128)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -97,13 +100,15 @@ layout_mode = 2
 size_flags_vertical = 3
 placeholder_text = "What happened?"
 wrap_mode = 1
+tab_input_mode = false
 
 [node name="SendAnonymous" type="CheckBox" parent="BgPanel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_default_cursor_shape = 2
 button_pressed = true
-text = "Send anonymously"
+text = "Send anonymously (your text and files can still identify you)"
+autowrap_mode = 3
 flat = true
 
 [node name="IncludeAttachments" type="CheckBox" parent="BgPanel/Margin/VBox"]
@@ -111,6 +116,7 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_default_cursor_shape = 2
 text = "Include dump and available log (may contain personal information)"
+autowrap_mode = 3
 flat = true
 
 [node name="IncludePreview" type="CheckBox" parent="BgPanel/Margin/VBox"]
@@ -118,15 +124,46 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_default_cursor_shape = 2
-text = "Include scene outline or image, if available"
+text = "Include scene outline and image, if available"
+autowrap_mode = 3
 flat = true
 
 [node name="Status" type="Label" parent="BgPanel/Margin/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-text = "Ready."
 autowrap_mode = 3
+
+[node name="After" type="HFlowContainer" parent="BgPanel/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="CopySupportCode" type="Button" parent="BgPanel/Margin/VBox/After"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="SaveCopy" type="Button" parent="BgPanel/Margin/VBox/After"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "Save a copy"
+
+[node name="ContactLink" type="LinkButton" parent="BgPanel/Margin/VBox/After"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 2
+text = "Contact the developer"
+
+[node name="Restart" type="Button" parent="BgPanel/Margin/VBox/After"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "Restart the game"
 
 [node name="Buttons" type="HBoxContainer" parent="BgPanel/Margin/VBox"]
 layout_mode = 2
@@ -184,3 +221,11 @@ layout_mode = 2
 unique_name_in_owner = true
 editable = false
 wrap_mode = 1
+tab_input_mode = false
+
+[node name="SaveDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Save a copy"
+access = 2
+filters = PackedStringArray("*.txt")
+use_native_dialog = true

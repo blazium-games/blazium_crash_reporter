@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Privacy policy"
+msgstr "Politique de confidentialité"
+
+msgid "What happened?"
+msgstr "Que s'est-il passé ?"
+
+msgid "Include dump and available log (may contain personal information)"
+msgstr "Joindre le vidage mémoire et le journal, s'il existe (peuvent contenir des données personnelles)"
+
+msgid "Send Report"
+msgstr "Envoyer le rapport"
+
+msgid "Try again"
+msgstr "Réessayer"
+
+msgid "View details"
+msgstr "Voir les détails"
+
+msgid "Discard"
+msgstr "Supprimer"
+
+msgid "Refresh"
+msgstr "Actualiser"
+
+msgid "Report details"
+msgstr "Détails du rapport"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Save a copy"
+msgstr "Enregistrer une copie"
+
+msgid "Contact the developer"
+msgstr "Contacter le développeur"
+
+msgid "Restart the game"
+msgstr "Relancer le jeu"
+
+msgid "Crash"
+msgstr "Plantage"
+
+msgid "Freeze"
+msgstr "Blocage"
+
+msgid "Script error"
+msgstr "Erreur de script"
+
+msgid "files not sent"
+msgstr "fichiers non envoyés"
+
+msgid "Crash report: %s"
+msgstr "Rapport de plantage : %s"
+
+msgid "Copy support code  %s"
+msgstr "Copier le code d'assistance  %s"
+
+msgid "Copied support code  %s"
+msgstr "Code d'assistance copié  %s"
+
+msgid "Crash directory not found: %s"
+msgstr "Dossier des rapports introuvable : %s"
+
+msgid "Reports waiting: %d"
+msgstr "Rapports en attente : %d"
+
+msgid "No pending crash reports."
+msgstr "Aucun rapport en attente."
+
+msgid "Report discarded."
+msgstr "Rapport supprimé."
+
+msgid "Select a report first."
+msgstr "Choisissez d'abord un rapport."
+
+msgid "Uploading report..."
+msgstr "Envoi du rapport..."
+
+msgid "Thank you. Your report has been sent."
+msgstr "Merci. Votre rapport a été envoyé."
+
+msgid "This app ID or build is not registered, so the report was not accepted. It is still saved here."
+msgstr "Cet identifiant d'application ou cette version est inconnu, le rapport n'a donc pas été accepté. Il est toujours conservé sur cet appareil."
+
+msgid "This project is not taking crash reports right now. Your report is still saved here."
+msgstr "Ce projet n'accepte pas de rapports pour le moment. Votre rapport est toujours conservé sur cet appareil."
+
+msgid "The crash dump could not be found. To send the report without it, turn off the dump and log."
+msgstr "Le vidage mémoire est introuvable. Pour envoyer le rapport sans lui, décochez le vidage mémoire et le journal."
+
+msgid "This destination cannot accept official reports. Check your application configuration."
+msgstr "Cette adresse ne peut pas recevoir de rapports officiels. Vérifiez la configuration de l'application."
+
+msgid "Could not preview the image. The image and scene outline are excluded."
+msgstr "Impossible d'afficher l'image. L'image et la structure de la scène sont exclues."
+
+msgid "Copy saved. You can send it to the developer yourself."
+msgstr "Copie enregistrée. Vous pouvez l'envoyer vous-même au développeur."
+
+msgid "The copy could not be saved."
+msgstr "Impossible d'enregistrer la copie."
+
+msgid "The game could not be started. Please start it yourself."
+msgstr "Impossible de lancer le jeu. Veuillez le lancer vous-même."
+
+msgid "A report was saved on this device. Nothing is sent until you press Send Report."
+msgstr "Un rapport a été enregistré sur cet appareil. Rien n'est envoyé tant que vous ne choisissez pas « Envoyer le rapport »."
+
+msgid "Send anonymously (your text and files can still identify you)"
+msgstr "Envoyer anonymement (votre texte et vos fichiers peuvent quand même vous identifier)"
+
+msgid "Include scene outline and image, if available"
+msgstr "Joindre la structure de la scène et l'image, si disponibles"
+
+msgid "The report could not be deleted completely."
+msgstr "Le rapport n'a pas pu être entièrement supprimé."
+
+msgid "This report has arrived, only its files are missing. To send them, turn on the dump and log first."
+msgstr "Ce rapport est arrivé, seuls ses fichiers manquent. Pour les envoyer, cochez d'abord le vidage mémoire et le journal."
+
+msgid "This report has arrived, but its dump is no longer on this device."
+msgstr "Ce rapport est arrivé, mais son vidage mémoire n'est plus sur cet appareil."
+
+msgid "Your report arrived, but not all of its files. They are still saved on this device. Select Try again to send what is missing."
+msgstr "Votre rapport est arrivé, mais pas tous ses fichiers. Ils sont toujours conservés sur cet appareil. Choisissez « Réessayer » pour envoyer ce qui manque."
+
+msgid "Your report arrived. This game cannot take more files right now. They are still saved on this device. Try again in 24 hours."
+msgstr "Votre rapport est arrivé. Ce jeu ne peut pas recevoir d'autres fichiers pour le moment. Ils sont toujours conservés sur cet appareil. Réessayez dans 24 heures."
+
+msgid "Too many reports. Yours is still saved on this device. Please try again later."
+msgstr "Trop de rapports. Le vôtre est conservé sur cet appareil. Réessayez plus tard."
+
+msgid "Upload failed. Your report is still saved on this device. Check your connection and try again."
+msgstr "L'envoi a échoué. Votre rapport est conservé sur cet appareil. Vérifiez votre connexion et réessayez."
+
+msgid "This report cannot be sent. Its app ID or build ID is missing, not valid, or belongs to another app."
+msgstr "Ce rapport ne peut pas être envoyé. Son identifiant d'application ou de version est absent, non valide ou appartient à une autre application."
+
+msgid "Copy saved, with the dump as a second file. You can send both to the developer yourself."
+msgstr "Copie enregistrée, avec le vidage mémoire dans un second fichier. Vous pouvez envoyer les deux vous-même au développeur."
