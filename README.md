@@ -28,7 +28,7 @@ It runs on Windows and Linux, 64-bit and 32-bit, and is built from the same engi
 - **Know it worked.** After sending, the report leaves the list and the player can copy a support code. If something could not be sent, the window says why, keeps the report on the computer and offers **Try again** and **Save a copy**. A copy has only what the player chose to share.
 - **Reach you.** Set `application/crash_reporter/contact_url` to a web address or `mailto:` address, and a "Contact the developer" link shows.
 - **Read it in their language.** English, German, Spanish, French, Brazilian Portuguese, Russian, Japanese, Korean and Simplified Chinese, chosen from the computer's language. The report details stay in English.
-- **Use only the keyboard.** Tab reaches every control.
+- **Use only the keyboard or a gamepad.** Tab, or the shoulder buttons, reach every control. Enter, or the lower button, presses it.
 - **Read your privacy policy.** Pass `--privacy-url` and a "Privacy policy" link shows at the top.
 
 <table>

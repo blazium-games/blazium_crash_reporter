@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 
 SECONDS = 8
 
@@ -39,6 +40,35 @@ def run(command: list[str], seconds: float = SECONDS) -> tuple[str, bool]:
             return log.read(), stayed_open
 
 
+def closes_without_report(command: list[str], seconds: float = 30) -> bool:
+    """The app deletes a waiting report that may not be sent. The window must then end."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        files = [os.path.join(tmp, "waiting" + ext) for ext in (".dmp", ".json", ".state")]
+        for path in files[:2]:
+            with open(path, "w", encoding="utf-8") as file:
+                file.write("{}")
+        process = subprocess.Popen(command + ["--headless", "--crash-dir", tmp, "--app-id", "smoke-test"])
+        try:
+            # The window writes the state once it has listed the report.
+            end = time.monotonic() + seconds
+            while not os.path.exists(files[2]) and process.poll() is None and time.monotonic() < end:
+                time.sleep(0.2)
+            if not os.path.exists(files[2]) or process.poll() is not None:
+                return False
+            time.sleep(3)
+            if process.poll() is not None:
+                return False
+            for path in files:
+                os.remove(path)
+            return process.wait(seconds) == 0
+        except subprocess.TimeoutExpired:
+            return False
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print("usage: smoke_test.py <crash_reporter> [args]", file=sys.stderr)
@@ -47,6 +77,8 @@ def main() -> int:
     output, stayed_open = run(command)
     print(output)
     found = problems(output, stayed_open)
+    if not closes_without_report(command):
+        found.append("it did not close when its waiting report was deleted")
     for item in found:
         print(f"smoke test: {item}", file=sys.stderr)
     return 1 if found else 0

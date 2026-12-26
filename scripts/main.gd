@@ -31,6 +31,7 @@ func _ready() -> void:
 	privacy_link.uri = privacy_url
 	%Restart.visible = FileAccess.file_exists(restart_path)
 	%Restart.pressed.connect(_on_restart)
+	%Close.pressed.connect(get_tree().quit)
 	%SaveCopy.pressed.connect(_on_save_copy)
 	%SaveDialog.file_selected.connect(_save_copy)
 	%CopySupportCode.pressed.connect(_copy_support_code)
@@ -39,8 +40,51 @@ func _ready() -> void:
 	%Discard.pressed.connect(_on_discard)
 	%Refresh.pressed.connect(_refresh)
 	reports_list.item_selected.connect(_on_selected)
+	_add_gamepad_focus()
 	_refresh()
 	reports_list.grab_focus()
+	var timer := Timer.new()
+	timer.name = "Watch"
+	timer.timeout.connect(_close_without_reports)
+	add_child(timer)
+	timer.start(2)
+
+
+# The app deletes its waiting reports when the player may not send any, for example with a
+# restricted school account. The engine has opened this window by then, so it closes itself.
+func _close_without_reports() -> void:
+	if _reports_withdrawn():
+		get_tree().quit()
+
+
+func _reports_withdrawn() -> bool:
+	if %Refresh.disabled: # A report is being sent.
+		return false
+	if seen.is_empty():
+		# An app starts the window only for a waiting report. Opened by hand, it stays.
+		if app_id.is_empty():
+			return false
+		_refresh()
+		return seen.is_empty()
+	for row: Dictionary in reports:
+		if not _is_gone(row):
+			return false
+	return not reports.is_empty() # Empty after the player sent or discarded the last one.
+
+
+# A report without its dump can still be sent.
+func _is_gone(row: Dictionary) -> bool:
+	return not FileAccess.file_exists(row.dump_path) and not FileAccess.file_exists(crash_dir.path_join(row.id + ".json"))
+
+
+# The cross stays inside a list, so the shoulder buttons move like Tab.
+func _add_gamepad_focus() -> void:
+	var steps := {"ui_focus_prev": JOY_BUTTON_LEFT_SHOULDER, "ui_focus_next": JOY_BUTTON_RIGHT_SHOULDER}
+	for action: String in steps:
+		var button := InputEventJoypadButton.new()
+		button.device = -1
+		button.button_index = steps[action]
+		InputMap.action_add_event(action, button)
 
 
 func _parse_args() -> void:
@@ -333,6 +377,10 @@ func _on_send() -> void:
 	var id := _selected_id()
 	if id.is_empty():
 		status.text = "Select a report first."
+		return
+	if _is_gone(_selected_row()):
+		if not _reports_withdrawn(): # Otherwise the window closes in a moment.
+			_refresh()
 		return
 	# Sent without its files, the report would count as complete and leave the list.
 	if _selected_row().state == "files not sent" and not include_attachments.button_pressed:

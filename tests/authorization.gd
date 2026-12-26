@@ -34,7 +34,9 @@ func _test() -> void:
 	main.build_id = "0.1.36"
 	main.app_id = HUB
 	root.add_child(main)
+	main.get_node("Watch").stop() # It would end the test.
 	await process_frame
+	await _test_withdrawn()
 	_check(main.get_node_or_null("%Code") == null, "Sending needs no code")
 	_check(main._resolved_identity().build_id == "0.1.35", "Expected the crash's original release")
 	_check(not main.include_attachments.button_pressed, "Attachments require explicit consent")
@@ -77,6 +79,7 @@ func _test() -> void:
 	_check(hidden.contains("Menu") and hidden.contains(run.crashed_at), "An anonymous report keeps the scene and the time")
 	var older: Dictionary = JSON.parse_string(Uploader._fill_report_fields("{}", HUB, "0.1", "", true, false, Uploader._file_time(folder, REPORT)))
 	_check(absf(Time.get_unix_time_from_datetime_string(older.crashed_at.trim_suffix("Z")) - Time.get_unix_time_from_system()) < 120.0, "Use the time of the dump for older games")
+	_test_report_format()
 	main._on_discard()
 	main.app_id = HUB
 	var script_id := "script-fixture"
@@ -289,7 +292,12 @@ func _test_window(folder: String, main: Control, server: TCPServer) -> void:
 	main.user_message.text = "I opened the map"
 	main._offer_retry(true)
 	_check(main.user_message.text == "I opened the map" and main.include_attachments.button_pressed, "Keep the player's choices for the retry")
-	await _test_keyboard(main)
+	var tab := InputEventKey.new()
+	tab.keycode = KEY_TAB
+	await _test_reach(main, tab, "Tab")
+	var shoulder := InputEventJoypadButton.new()
+	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	await _test_reach(main, shoulder, "The gamepad")
 
 	var copy := folder.path_join("copy.txt")
 	main._save_copy(copy)
@@ -322,23 +330,85 @@ func _test_window(folder: String, main: Control, server: TCPServer) -> void:
 	contact.hide()
 
 
-# Every control that is visible and enabled can be reached with Tab.
-func _test_keyboard(main: Control) -> void:
+# Every control that is visible and enabled can be reached without a mouse.
+func _test_reach(main: Control, step: InputEvent, what: String) -> void:
 	main.reports_list.grab_focus()
 	var reached := {}
 	for i in 30:
 		reached[root.gui_get_focus_owner()] = true
-		var key := InputEventKey.new()
-		key.keycode = KEY_TAB
-		key.pressed = true
-		root.push_input(key)
+		var event := step.duplicate()
+		event.pressed = true
+		root.push_input(event)
 		await process_frame
 	for control: Control in [
 		main.reports_list, main.user_message, main.send_anonymous, main.include_attachments,
-		main.get_node("%SaveCopy"), main.get_node("%ContactLink"), main.get_node("%Send"),
+		main.get_node("%SaveCopy"), main.get_node("%ContactLink"), main.get_node("%Close"), main.get_node("%Send"),
 		main.get_node("%Preview"), main.get_node("%Discard"), main.get_node("%Refresh"),
 	]:
-		_check(reached.has(control), "Tab does not reach %s" % control.name)
+		_check(reached.has(control), "%s does not reach %s" % [what, control.name])
+
+
+# The engine, the Unity package and the service test against the same file.
+# It is published at https://docs.blazium.games/schemas/report-format-v1.json
+func _test_report_format() -> void:
+	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/report-format-v1.json"))
+	var bodies := {}
+	for report: Dictionary in file.reports:
+		bodies[report.id] = report.body
+	for id in ["window_crash", "window_crash_anonymous"]:
+		var want: Dictionary = bodies[id]
+		var written := JSON.stringify(bodies.engine_crash)
+		var filled := Uploader._fill_report_fields(written, file.defaults.app_id, file.defaults.build_id, want.user_message, want.anonymous, false, want.crashed_at)
+		var got := Uploader._report_payload(filled, file.defaults.app_id, want.has_dump, want.has_log)
+		_check(String(got.sent_at).length() == String(want.sent_at).length(), "%s: the time of sending" % id)
+		got.sent_at = want.sent_at
+		got.reads_upload_refusals = true # upload() adds it.
+		for key: String in want.keys() + got.keys():
+			_check(got.has(key) and want.has(key) and got[key] == want[key], "%s: %s differs from the shared report format" % [id, key])
+
+
+# The app can delete its waiting reports while the window is open.
+func _test_withdrawn() -> void:
+	var folder := OS.get_user_data_dir().path_join("withdrawn-%s" % Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(folder)
+	var main = load("res://scenes/main.tscn").instantiate()
+	main.crash_dir = folder
+	root.add_child(main)
+	main.get_node("Watch").stop()
+	await process_frame
+	_check(not main._reports_withdrawn(), "Opened by hand, the empty window stays")
+	main.app_id = HUB
+	_check(main._reports_withdrawn(), "Close when the app deleted the report before the window opened")
+	for ext in ["dmp", "json"]:
+		FileAccess.open(folder.path_join("gone." + ext), FileAccess.WRITE).store_string("{}")
+	_check(not main._reports_withdrawn() and main.reports.size() == 1, "Show a report that came late")
+	DirAccess.remove_absolute(folder.path_join("gone.dmp"))
+	_check(not main._reports_withdrawn(), "A report without its dump can still be sent")
+	DirAccess.remove_absolute(folder.path_join("gone.json"))
+	_check(main._reports_withdrawn(), "Close when the app deleted the open report")
+	var before: String = main.status.text
+	main._on_send()
+	_check(main.status.text == before and not main.get_node("%Refresh").disabled, "Send does nothing for a deleted report")
+	FileAccess.open(folder.path_join("other.json"), FileAccess.WRITE).store_string("{}")
+	FileAccess.open(folder.path_join("other.dmp"), FileAccess.WRITE).store_string("x")
+	main._refresh()
+	FileAccess.open(folder.path_join("gone.dmp"), FileAccess.WRITE).store_string("x")
+	main._refresh()
+	main.reports_list.select(0 if main.reports[0].id == "gone" else 1)
+	DirAccess.remove_absolute(folder.path_join("gone.dmp"))
+	main._on_send()
+	_check(main.reports.size() == 1 and main.reports[0].id == "other", "Send removes only the deleted report from the list")
+	for ext in ["dmp", "json"]:
+		DirAccess.remove_absolute(folder.path_join("other." + ext))
+	main.get_node("%Refresh").disabled = true
+	_check(not main._reports_withdrawn(), "Do not close while sending")
+	main.get_node("%Refresh").disabled = false
+	main._refresh()
+	_check(not main._reports_withdrawn(), "Stay open after the player sent or discarded the last report")
+	main.free()
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
 
 
 # Every translation has every text, with the same placeholders.
