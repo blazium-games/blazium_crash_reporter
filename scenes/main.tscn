@@ -165,6 +165,12 @@ layout_mode = 2
 mouse_default_cursor_shape = 2
 text = "Restart the game"
 
+[node name="Close" type="Button" parent="BgPanel/Margin/VBox/After"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "Close"
+
 [node name="Buttons" type="HBoxContainer" parent="BgPanel/Margin/VBox"]
 layout_mode = 2
 alignment = 1

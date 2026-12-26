@@ -289,7 +289,12 @@ func _test_window(folder: String, main: Control, server: TCPServer) -> void:
 	main.user_message.text = "I opened the map"
 	main._offer_retry(true)
 	_check(main.user_message.text == "I opened the map" and main.include_attachments.button_pressed, "Keep the player's choices for the retry")
-	await _test_keyboard(main)
+	var tab := InputEventKey.new()
+	tab.keycode = KEY_TAB
+	await _test_reach(main, tab, "Tab")
+	var shoulder := InputEventJoypadButton.new()
+	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	await _test_reach(main, shoulder, "The gamepad")
 
 	var copy := folder.path_join("copy.txt")
 	main._save_copy(copy)
@@ -322,23 +327,22 @@ func _test_window(folder: String, main: Control, server: TCPServer) -> void:
 	contact.hide()
 
 
-# Every control that is visible and enabled can be reached with Tab.
-func _test_keyboard(main: Control) -> void:
+# Every control that is visible and enabled can be reached without a mouse.
+func _test_reach(main: Control, step: InputEvent, what: String) -> void:
 	main.reports_list.grab_focus()
 	var reached := {}
 	for i in 30:
 		reached[root.gui_get_focus_owner()] = true
-		var key := InputEventKey.new()
-		key.keycode = KEY_TAB
-		key.pressed = true
-		root.push_input(key)
+		var event := step.duplicate()
+		event.pressed = true
+		root.push_input(event)
 		await process_frame
 	for control: Control in [
 		main.reports_list, main.user_message, main.send_anonymous, main.include_attachments,
-		main.get_node("%SaveCopy"), main.get_node("%ContactLink"), main.get_node("%Send"),
+		main.get_node("%SaveCopy"), main.get_node("%ContactLink"), main.get_node("%Close"), main.get_node("%Send"),
 		main.get_node("%Preview"), main.get_node("%Discard"), main.get_node("%Refresh"),
 	]:
-		_check(reached.has(control), "Tab does not reach %s" % control.name)
+		_check(reached.has(control), "%s does not reach %s" % [what, control.name])
 
 
 # Every translation has every text, with the same placeholders.
