@@ -37,6 +37,10 @@ static func is_blazium_games_endpoint(endpoint: String) -> bool:
 	return low.contains("/api/v1/public/crashes")
 
 
+class Receipt:
+	var support_code := ""
+
+
 static func upload(
 	endpoint: String,
 	app_id: String,
@@ -46,8 +50,11 @@ static func upload(
 	include_attachments: bool,
 	user_message: String,
 	anonymous: bool,
-	include_preview: bool = false
+	include_preview: bool = false,
+	receipt: Receipt = null
 ) -> Result:
+	if receipt != null:
+		receipt.support_code = ""
 	if not valid_identity(app_id, build_id):
 		return Result.FAILED
 	if OFFICIAL_APPS.has(app_id) and endpoint != OFFICIAL_ENDPOINT:
@@ -69,7 +76,7 @@ static func upload(
 		log_bytes = _read_log_bytes(crash_dir, report_id)
 
 	if is_blazium_games_endpoint(endpoint):
-		return await _upload_two_step(endpoint, app_id, build_id, crash_dir, report_id, client_id, metadata, dump, log_bytes)
+		return await _upload_two_step(endpoint, app_id, build_id, crash_dir, report_id, client_id, metadata, dump, log_bytes, receipt)
 
 	return await _upload_multipart_legacy(endpoint, app_id, build_id, crash_dir, report_id, include_attachments, metadata, dump, log_bytes)
 
@@ -142,7 +149,8 @@ static func _upload_two_step(
 	client_id: String,
 	metadata: String,
 	dump: PackedByteArray,
-	log_bytes: PackedByteArray
+	log_bytes: PackedByteArray,
+	receipt: Receipt
 ) -> Result:
 	var payload := _report_payload(metadata, app_id, not dump.is_empty(), not log_bytes.is_empty())
 	payload["reads_upload_refusals"] = true
@@ -174,6 +182,11 @@ static func _upload_two_step(
 		var inner: Variant = resp_json.get("data", resp_json)
 		if typeof(inner) == TYPE_DICTIONARY:
 			data = inner
+	# A report can be found even if an attachment needs a retry.
+	var support_code: Variant = data.get("support_code")
+	if receipt != null and support_code is String and support_code.length() == 9:
+		if RegEx.create_from_string("^[A-Z0-9_]{4}-[A-Z0-9_]{4}$").search(support_code) != null:
+			receipt.support_code = support_code
 	# The report is safe now. Its files stay on the list until they arrive too.
 	var has_files := not dump.is_empty() or not log_bytes.is_empty()
 	_write_state(crash_dir, report_id, "files not sent" if has_files else "submitted")

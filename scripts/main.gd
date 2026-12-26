@@ -10,6 +10,7 @@ var privacy_url := ""
 var app_id := ""
 var build_id := ""
 var reports: Array = []
+var support_code := ""
 
 @onready var reports_list: ItemList = %Reports
 @onready var user_message: TextEdit = %UserMessage
@@ -26,6 +27,7 @@ func _ready() -> void:
 	_parse_args()
 	privacy_link.visible = not privacy_url.is_empty()
 	privacy_link.uri = privacy_url
+	%CopySupportCode.pressed.connect(_copy_support_code)
 	%Send.pressed.connect(_on_send)
 	%Preview.pressed.connect(_on_preview)
 	%Discard.pressed.connect(_on_discard)
@@ -71,7 +73,20 @@ func _parse_args() -> void:
 		crash_dir = OS.get_user_data_dir().path_join("crashes")
 
 
+func _set_support_code(code: String) -> void:
+	support_code = code
+	%CopySupportCode.visible = not code.is_empty()
+	%CopySupportCode.text = "Copy support code  %s" % code
+
+
+func _copy_support_code() -> void:
+	if not support_code.is_empty():
+		DisplayServer.clipboard_set(support_code)
+		%CopySupportCode.text = "Copied support code  %s" % support_code
+
+
 func _refresh() -> void:
+	_set_support_code("")
 	reports.clear()
 	reports_list.clear()
 	%IncludePreview.hide()
@@ -123,6 +138,7 @@ func _refresh() -> void:
 
 
 func _on_selected(_index: int) -> void:
+	_set_support_code("")
 	include_attachments.button_pressed = false
 	include_attachments.disabled = _selected_id().begins_with("script-")
 	var details := _preview_fields()
@@ -215,6 +231,7 @@ func _on_discard() -> void:
 
 
 func _on_send() -> void:
+	_set_support_code("")
 	var id := _selected_id()
 	if id.is_empty():
 		status.text = "Select a report first."
@@ -233,6 +250,7 @@ func _on_send() -> void:
 	%Discard.disabled = true
 	%Refresh.disabled = true
 	status.text = "Uploading report..."
+	var receipt := Uploader.Receipt.new()
 	var result := await Uploader.upload(
 		url,
 		send_app,
@@ -242,7 +260,8 @@ func _on_send() -> void:
 		include_attachments.button_pressed,
 		user_message.text.strip_edges(),
 		send_anonymous.button_pressed,
-		%IncludePreview.button_pressed
+		%IncludePreview.button_pressed,
+		receipt
 	)
 	%Send.disabled = false
 	%Discard.disabled = false
@@ -251,6 +270,7 @@ func _on_send() -> void:
 	if result in [Uploader.Result.SENT, Uploader.Result.FILES_WAITING, Uploader.Result.FILES_REFUSED]:
 		report_id = id
 		_refresh()
+		_set_support_code(receipt.support_code)
 	match result:
 		Uploader.Result.SENT:
 			status.text = "Thank you. Your report has been sent."

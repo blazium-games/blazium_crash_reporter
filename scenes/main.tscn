@@ -128,6 +128,12 @@ layout_mode = 2
 text = "Ready."
 autowrap_mode = 3
 
+[node name="CopySupportCode" type="Button" parent="BgPanel/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
 [node name="Buttons" type="HBoxContainer" parent="BgPanel/Margin/VBox"]
 layout_mode = 2
 alignment = 1

@@ -35,7 +35,7 @@ It runs on Windows and Linux, 64-bit and 32-bit, and is built from the same engi
   </tr>
   <tr>
     <td><sub>Typing what happened</sub></td>
-    <td><sub>Sent: the report id is shown and the report leaves the list</sub></td>
+    <td><sub>Sent: the completed report leaves the list</sub></td>
   </tr>
 </table>
 
@@ -48,6 +48,8 @@ It runs on Windows and Linux, 64-bit and 32-bit, and is built from the same engi
 The details, including how the editor finds the reporter, are in the reference below.
 
 ## Where reports go
+
+If the service returns a support code, select **Copy support code** and share it with the developer so they can find your report. You can copy the code even when the report arrived but its files need a retry.
 
 The reporter sends to the endpoint you set. If you set none, it uses the Blazium Games address, `https://api.blazium.online/api/v1/public/crashes`. For Blazium Games, use the app ID and build ID shown on your project's Builds page, or the version you registered for that build. A report for an unknown app ID or build is refused. When the endpoint is a Blazium Games crash address (one with `/api/v1/public/crashes`), it uses the two-step upload: it sends the report first, then the dump and log to the upload links it gets back. A retry carries the same report ID, so it does not create a second report. For any other address it sends everything in one multipart request, the format the Blazium crash reporter server accepts.
 

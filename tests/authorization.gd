@@ -75,6 +75,14 @@ func _test() -> void:
 	_check(not include.button_pressed and main.get_node("%Details").visible, "Keep details available after an oversized preview")
 	_check(not main.get_node("%Contents").text.contains("Warehouse"), "Exclude invalid previews and their outlines")
 	main.get_node("%Details").hide()
+	var image := Image.create(8, 8, false, Image.FORMAT_RGB8)
+	image.fill(Color.BLUE)
+	var jpeg := Marshalls.raw_to_base64(image.save_jpg_to_buffer())
+	main.reports[0].metadata.metadata.preview_jpeg = jpeg
+	include.button_pressed = true
+	main._on_preview()
+	_check(main.get_node("%ImagePreview").visible and include.button_pressed, "Show a valid JPEG after consent")
+	main.get_node("%Details").hide()
 	main._on_discard()
 	_check(not include.visible, "Reset preview visibility")
 	_check(main.reports.is_empty(), "Empty the list on discard")
@@ -174,6 +182,25 @@ func _test_sending(folder: String, main: Control) -> void:
 		while out.is_empty():
 			await process_frame
 		_check(out[0] == row[2], "Answer %s gave %s" % [row, out[0]])
+	# Exercise the window with a retry, an older service and a successful send.
+	main.endpoint = url
+	var copy: Button = main.get_node("%CopySupportCode")
+	for response in [
+		{"support_code": "3F9A-01BC", "uploads_refused": "daily_file_limit"},
+		{"support_code": "bad\nvalue", "uploads": {}},
+		{"uploads": {}},
+		{"data": {"support_code": "3F9A-01BC", "repeated": true}},
+	]:
+		main._refresh()
+		main.include_attachments.button_pressed = true
+		main._on_send()
+		_check(not copy.visible, "Hide the previous receipt while sending")
+		await _answer(server, 201, JSON.stringify(response))
+		while main.get_node("%Send").disabled:
+			await process_frame
+		var expected: bool = response.has("data") or response.has("uploads_refused")
+		_check(copy.visible == expected and main.support_code == ("3F9A-01BC" if expected else ""), "Show only a valid service code")
+	main.endpoint = ""
 	server.stop()
 
 	_check(Uploader.stable_report_id(GAME, "script-1", "") == "", "A short ID without details is not sent")
