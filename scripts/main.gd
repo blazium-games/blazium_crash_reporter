@@ -31,6 +31,7 @@ func _ready() -> void:
 	privacy_link.uri = privacy_url
 	%Restart.visible = FileAccess.file_exists(restart_path)
 	%Restart.pressed.connect(_on_restart)
+	%Close.pressed.connect(get_tree().quit)
 	%SaveCopy.pressed.connect(_on_save_copy)
 	%SaveDialog.file_selected.connect(_save_copy)
 	%CopySupportCode.pressed.connect(_copy_support_code)
@@ -39,8 +40,19 @@ func _ready() -> void:
 	%Discard.pressed.connect(_on_discard)
 	%Refresh.pressed.connect(_refresh)
 	reports_list.item_selected.connect(_on_selected)
+	_add_gamepad_focus()
 	_refresh()
 	reports_list.grab_focus()
+
+
+# The cross stays inside a list, so the shoulder buttons move like Tab.
+func _add_gamepad_focus() -> void:
+	var steps := {"ui_focus_prev": JOY_BUTTON_LEFT_SHOULDER, "ui_focus_next": JOY_BUTTON_RIGHT_SHOULDER}
+	for action: String in steps:
+		var button := InputEventJoypadButton.new()
+		button.device = -1
+		button.button_index = steps[action]
+		InputMap.action_add_event(action, button)
 
 
 func _parse_args() -> void:
