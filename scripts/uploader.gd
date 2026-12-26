@@ -196,7 +196,7 @@ static func _upload_two_step(
 			receipt.support_code = support_code
 	# The report is safe now. Its files stay on the list until they arrive too.
 	var has_files := not dump.is_empty() or not log_bytes.is_empty()
-	_write_state(crash_dir, report_id, "files not sent" if has_files else "submitted")
+	write_state(crash_dir, report_id, "files not sent" if has_files else "submitted")
 	if has_files and not str(data.get("uploads_refused", "")).is_empty():
 		return Result.FILES_REFUSED
 	var repeated: bool = data.get("repeated") == true and data.get("uploads") is Dictionary
@@ -223,7 +223,7 @@ static func _upload_two_step(
 			complete = false
 	if not complete:
 		return Result.FILES_WAITING
-	_write_state(crash_dir, report_id, "submitted")
+	write_state(crash_dir, report_id, "submitted")
 	return Result.SENT
 
 
@@ -234,7 +234,7 @@ static func _error_code(answer: Variant) -> int:
 	return int(inner.get("code", 0)) if typeof(inner) == TYPE_DICTIONARY else int(answer.get("code", 0))
 
 
-static func _write_state(crash_dir: String, report_id: String, value: String) -> void:
+static func write_state(crash_dir: String, report_id: String, value: String) -> void:
 	var state := FileAccess.open(crash_dir.path_join(report_id + ".state"), FileAccess.WRITE)
 	if state:
 		state.store_string(value)
@@ -270,7 +270,7 @@ static func _upload_multipart_legacy(
 	var resp := await _http_send(endpoint, headers, HTTPClient.METHOD_POST, body)
 	var response_code: int = int(resp.get("code", 0))
 	if response_code >= 200 and response_code < 300:
-		_write_state(crash_dir, report_id, "submitted")
+		write_state(crash_dir, report_id, "submitted")
 		return Result.SENT
 	return Result.BUSY if response_code == 429 else Result.FAILED
 

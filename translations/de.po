@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Privacy policy"
+msgstr "Datenschutzerklärung"
+
+msgid "What happened?"
+msgstr "Was ist passiert?"
+
+msgid "Include dump and available log (may contain personal information)"
+msgstr "Speicherabbild und, falls vorhanden, Protokoll mitsenden (können persönliche Daten enthalten)"
+
+msgid "Send Report"
+msgstr "Bericht senden"
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "View details"
+msgstr "Details ansehen"
+
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Report details"
+msgstr "Details zum Bericht"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Save a copy"
+msgstr "Kopie speichern"
+
+msgid "Contact the developer"
+msgstr "Entwickler kontaktieren"
+
+msgid "Restart the game"
+msgstr "Spiel neu starten"
+
+msgid "Crash"
+msgstr "Absturz"
+
+msgid "Freeze"
+msgstr "Spiel eingefroren"
+
+msgid "Script error"
+msgstr "Skriptfehler"
+
+msgid "files not sent"
+msgstr "Dateien nicht gesendet"
+
+msgid "Crash report: %s"
+msgstr "Absturzbericht: %s"
+
+msgid "Copy support code  %s"
+msgstr "Support-Code kopieren  %s"
+
+msgid "Copied support code  %s"
+msgstr "Support-Code kopiert  %s"
+
+msgid "Crash directory not found: %s"
+msgstr "Ordner für Berichte nicht gefunden: %s"
+
+msgid "Reports waiting: %d"
+msgstr "Wartende Berichte: %d"
+
+msgid "No pending crash reports."
+msgstr "Keine wartenden Berichte."
+
+msgid "Report discarded."
+msgstr "Bericht verworfen."
+
+msgid "Select a report first."
+msgstr "Wähle zuerst einen Bericht aus."
+
+msgid "Uploading report..."
+msgstr "Bericht wird gesendet..."
+
+msgid "Thank you. Your report has been sent."
+msgstr "Danke. Dein Bericht wurde gesendet."
+
+msgid "This app ID or build is not registered, so the report was not accepted. It is still saved here."
+msgstr "Diese App-ID oder dieser Build ist nicht registriert. Der Bericht wurde deshalb nicht angenommen. Er ist noch hier gespeichert."
+
+msgid "This project is not taking crash reports right now. Your report is still saved here."
+msgstr "Dieses Projekt nimmt zurzeit keine Absturzberichte an. Dein Bericht ist noch hier gespeichert."
+
+msgid "The crash dump could not be found. To send the report without it, turn off the dump and log."
+msgstr "Das Speicherabbild wurde nicht gefunden. Um den Bericht ohne Speicherabbild zu senden, schalte Speicherabbild und Protokoll aus."
+
+msgid "This destination cannot accept official reports. Check your application configuration."
+msgstr "Diese Adresse kann keine offiziellen Berichte annehmen. Prüfe die Einstellungen der Anwendung."
+
+msgid "Could not preview the image. The image and scene outline are excluded."
+msgstr "Das Bild kann nicht angezeigt werden. Bild und Szenenaufbau werden nicht mitgesendet."
+
+msgid "Copy saved. You can send it to the developer yourself."
+msgstr "Kopie gespeichert. Du kannst sie dem Entwickler selbst schicken."
+
+msgid "The copy could not be saved."
+msgstr "Die Kopie konnte nicht gespeichert werden."
+
+msgid "The game could not be started. Please start it yourself."
+msgstr "Das Spiel konnte nicht gestartet werden. Bitte starte es selbst."
+
+msgid "A report was saved on this device. Nothing is sent until you press Send Report."
+msgstr "Auf diesem Gerät wurde ein Bericht gespeichert. Es wird nichts gesendet, bis du \"Bericht senden\" wählst."
+
+msgid "Send anonymously (your text and files can still identify you)"
+msgstr "Anonym senden (dein Text und deine Dateien können dich trotzdem erkennbar machen)"
+
+msgid "Include scene outline and image, if available"
+msgstr "Szenenaufbau und Bild mitsenden, falls vorhanden"
+
+msgid "The report could not be deleted completely."
+msgstr "Der Bericht konnte nicht vollständig gelöscht werden."
+
+msgid "This report has arrived, only its files are missing. To send them, turn on the dump and log first."
+msgstr "Dieser Bericht ist angekommen, nur seine Dateien fehlen. Um sie zu senden, schalte zuerst Speicherabbild und Protokoll ein."
+
+msgid "This report has arrived, but its dump is no longer on this device."
+msgstr "Dieser Bericht ist angekommen, aber sein Speicherabbild ist nicht mehr auf diesem Gerät."
+
+msgid "Your report arrived, but not all of its files. They are still saved on this device. Select Try again to send what is missing."
+msgstr "Dein Bericht ist angekommen, aber nicht alle seine Dateien. Sie sind noch auf diesem Gerät gespeichert. Wähle \"Erneut versuchen\", um das Fehlende zu senden."
+
+msgid "Your report arrived. This game cannot take more files right now. They are still saved on this device. Try again in 24 hours."
+msgstr "Dein Bericht ist angekommen. Dieses Spiel nimmt gerade keine weiteren Dateien an. Sie sind noch auf diesem Gerät gespeichert. Versuche es in 24 Stunden erneut."
+
+msgid "Too many reports. Yours is still saved on this device. Please try again later."
+msgstr "Zu viele Berichte. Deiner ist noch auf diesem Gerät gespeichert. Bitte versuche es später noch einmal."
+
+msgid "Upload failed. Your report is still saved on this device. Check your connection and try again."
+msgstr "Das Senden ist fehlgeschlagen. Dein Bericht ist noch auf diesem Gerät gespeichert. Prüfe deine Verbindung und versuche es erneut."
+
+msgid "This report cannot be sent. Its app ID or build ID is missing, not valid, or belongs to another app."
+msgstr "Dieser Bericht kann nicht gesendet werden. Seine App-ID oder Build-ID fehlt, ist ungültig oder gehört zu einer anderen App."
+
+msgid "Copy saved, with the dump as a second file. You can send both to the developer yourself."
+msgstr "Kopie gespeichert, mit dem Speicherabbild als zweiter Datei. Du kannst beide dem Entwickler selbst schicken."

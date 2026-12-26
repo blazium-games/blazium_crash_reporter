@@ -35,6 +35,10 @@ theme/corner_radius=10
 theme/default_font_multichannel_signed_distance_field=true
 theme/custom="uid://57b1m6dp53ek"
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://translations/de.po", "res://translations/es.po", "res://translations/fr.po", "res://translations/pt_BR.po", "res://translations/ru.po", "res://translations/ja.po", "res://translations/ko.po", "res://translations/zh_CN.po")
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

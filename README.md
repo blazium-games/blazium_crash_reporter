@@ -25,17 +25,20 @@ It runs on Windows and Linux, 64-bit and 32-bit, and is built from the same engi
 - **Say what happened.** The "What happened?" box goes along with the report, so you get the player's own words next to the stack.
 - **Send without an account.** There is no sign-in and no code. The app ID and build ID say which game and build crashed.
 - **Choose what to share.** "Include dump and logs" sends the crash dump and the game's log. "Send anonymously" marks the report as anonymous.
-- **Know it worked.** After sending, the report leaves the list. If its files could not be sent, or your game is not taking reports, the window says so and keeps the report on the computer.
+- **Know it worked.** After sending, the report leaves the list and the player can copy a support code. If something could not be sent, the window says why, keeps the report on the computer and offers **Try again** and **Save a copy**. A copy has only what the player chose to share.
+- **Reach you.** Set `application/crash_reporter/contact_url` to a web address or `mailto:` address, and a "Contact the developer" link shows.
+- **Read it in their language.** English, German, Spanish, French, Brazilian Portuguese, Russian, Japanese, Korean and Simplified Chinese, chosen from the computer's language. The report details stay in English.
+- **Use only the keyboard.** Tab reaches every control.
 - **Read your privacy policy.** Pass `--privacy-url` and a "Privacy policy" link shows at the top.
 
 <table>
   <tr>
     <td><img src="docs/media/report-message.png" alt="A report selected and a message typed"></td>
-    <td><img src="docs/media/report-sent.png" alt="The report sent, with its id shown and the report gone from the list"></td>
+    <td><img src="docs/media/report-sent.png" alt="A report whose files did not arrive, with the support code and Try again"></td>
   </tr>
   <tr>
     <td><sub>Typing what happened</sub></td>
-    <td><sub>Sent: the completed report leaves the list</sub></td>
+    <td><sub>The files did not arrive: one press tries again</sub></td>
   </tr>
 </table>
 
@@ -110,8 +113,12 @@ Companion ingest server: [blazium_crash_reporter_server](https://github.com/blaz
 The engine launches this binary with already-resolved identity:
 
 ```text
-crash_reporter --crash-dir <dir> --report-id <id> --endpoint <url> --app-id <id> --build-id <id> --contact-url <url> --privacy-url <url>
+crash_reporter --crash-dir <dir> --report-id <id> --endpoint <url> --app-id <id> --build-id <id> --contact-url <url> --privacy-url <url> --restart <game>
 ```
+
+`--restart` is optional. With the path of an existing program, the window shows **Restart the game**.
+
+The window writes `shown` into `{id}.state` for each new report in its list. An engine that reads it can skip these reports when it opens the window at start. If sending fails because of the connection or too many reports, the window writes `failed`, so the engine can offer that report once more.
 
 The **engine** no longer accepts `--app-id` / `--build-id` (unknown flags). This sidecar still does. Sidecar JSON fills gaps when a flag is omitted.
 

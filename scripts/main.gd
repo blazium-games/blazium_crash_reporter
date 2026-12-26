@@ -10,7 +10,9 @@ var privacy_url := ""
 var app_id := ""
 var build_id := ""
 var reports: Array = []
+var seen := {}
 var support_code := ""
+var restart_path := ""
 
 @onready var reports_list: ItemList = %Reports
 @onready var user_message: TextEdit = %UserMessage
@@ -23,10 +25,14 @@ var support_code := ""
 func _ready() -> void:
 	if AppVersion != null and AppVersion.active:
 		return
-	DisplayServer.window_set_min_size(Vector2i(640, 590))
+	DisplayServer.window_set_min_size(Vector2i(640, 620))
 	_parse_args()
 	privacy_link.visible = not privacy_url.is_empty()
 	privacy_link.uri = privacy_url
+	%Restart.visible = FileAccess.file_exists(restart_path)
+	%Restart.pressed.connect(_on_restart)
+	%SaveCopy.pressed.connect(_on_save_copy)
+	%SaveDialog.file_selected.connect(_save_copy)
 	%CopySupportCode.pressed.connect(_copy_support_code)
 	%Send.pressed.connect(_on_send)
 	%Preview.pressed.connect(_on_preview)
@@ -34,6 +40,7 @@ func _ready() -> void:
 	%Refresh.pressed.connect(_refresh)
 	reports_list.item_selected.connect(_on_selected)
 	_refresh()
+	reports_list.grab_focus()
 
 
 func _parse_args() -> void:
@@ -68,6 +75,9 @@ func _parse_args() -> void:
 			"--privacy-url":
 				privacy_url = value
 				i += 1
+			"--restart":
+				restart_path = value
+				i += 1
 		i += 1
 	if crash_dir.is_empty():
 		crash_dir = OS.get_user_data_dir().path_join("crashes")
@@ -76,13 +86,13 @@ func _parse_args() -> void:
 func _set_support_code(code: String) -> void:
 	support_code = code
 	%CopySupportCode.visible = not code.is_empty()
-	%CopySupportCode.text = "Copy support code  %s" % code
+	%CopySupportCode.text = tr("Copy support code  %s") % code
 
 
 func _copy_support_code() -> void:
 	if not support_code.is_empty():
 		DisplayServer.clipboard_set(support_code)
-		%CopySupportCode.text = "Copied support code  %s" % support_code
+		%CopySupportCode.text = tr("Copied support code  %s") % support_code
 
 
 func _refresh() -> void:
@@ -95,7 +105,8 @@ func _refresh() -> void:
 	user_message.clear()
 	var dir := DirAccess.open(crash_dir)
 	if dir == null:
-		status.text = "Crash directory not found: %s" % crash_dir
+		status.text = tr("Crash directory not found: %s") % crash_dir
+		_on_selected(-1)
 		return
 	dir.list_dir_begin()
 	var fname := dir.get_next()
@@ -114,17 +125,24 @@ func _refresh() -> void:
 			var state_path := crash_dir.path_join(id + ".state")
 			if FileAccess.file_exists(state_path):
 				state = FileAccess.get_file_as_string(state_path).strip_edges()
+			# Tells the engine that the player has seen this report, so it does not
+			# open the window for it at every start. A failed try of the engine to
+			# send it is not enough: the player has not seen that.
+			# Once for each window, so a refresh keeps the "failed" of a report that
+			# the player tried to send.
+			if state not in ["shown", "files not sent", "submitted"] and not seen.has(id):
+				Uploader.write_state(crash_dir, id, "shown")
+			seen[id] = true
 			if state != "submitted":
-				reports.append({"id": id, "dump_path": dump_path, "metadata": meta, "state": state})
-				var details: Variant = meta.get("metadata")
-				var label := "Script error" if script_report else "Crash"
-				if typeof(details) == TYPE_DICTIONARY and details.get("kind") == "hang":
-					label = "Freeze"
-				reports_list.add_item("%s · %s (%s)" % [label, id, state])
+				reports.append({"id": id, "dump_path": dump_path, "metadata": meta, "state": state, "time": FileAccess.get_modified_time(dump_path)})
 		fname = dir.get_next()
 	dir.list_dir_end()
+	reports.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.time > b.time)
+	for row: Dictionary in reports:
+		reports_list.add_item(_label(row))
 	if reports.is_empty():
 		status.text = "No pending crash reports."
+		_on_selected(-1)
 		return
 	var select := 0
 	if not report_id.is_empty():
@@ -134,17 +152,97 @@ func _refresh() -> void:
 				break
 	reports_list.select(select)
 	_on_selected(select)
-	status.text = "Found %d pending report(s)." % reports.size()
+	status.text = tr("Reports waiting: %d") % reports.size()
+
+
+func _label(row: Dictionary) -> String:
+	var kind := "Crash"
+	var details: Variant = row.metadata.get("metadata")
+	if row.id.begins_with("script-"):
+		kind = "Script error"
+	elif typeof(details) == TYPE_DICTIONARY and details.get("kind") == "hang":
+		kind = "Freeze"
+	var bias: int = Time.get_time_zone_from_system().bias
+	var when := Time.get_datetime_string_from_unix_time(row.time + bias * 60, true).left(16)
+	var text := "%s · %s" % [tr(kind), when]
+	if row.state == "files not sent":
+		text += " · " + tr("files not sent")
+	return text
 
 
 func _on_selected(_index: int) -> void:
 	_set_support_code("")
+	_offer_retry(false)
+	var id := _selected_id()
+	var meta: Dictionary = _selected_row().get("metadata", {})
+	for button: Button in [%Send, %Preview, %Discard]:
+		button.disabled = id.is_empty()
+	# After the last report was sent, its game and contact stay on screen.
+	if not id.is_empty():
+		var app_name := _clean(str(meta.get("app_name", "")))
+		%Title.text = "Blazium Crash Reporter" if app_name.is_empty() else tr("Crash report: %s") % app_name
+		var contact := contact_url if not contact_url.is_empty() else str(meta.get("contact_url", ""))
+		%ContactLink.visible = _is_link(contact)
+		%ContactLink.uri = contact if _is_link(contact) else ""
 	include_attachments.button_pressed = false
-	include_attachments.disabled = _selected_id().begins_with("script-")
+	include_attachments.disabled = id.is_empty() or id.begins_with("script-")
 	var details := _preview_fields()
 	%IncludePreview.button_pressed = false
 	%IncludePreview.visible = details.has("scene_tree") or details.has("preview_jpeg")
 	user_message.clear()
+
+
+static func _clean(text: String) -> String:
+	return text.replace("\r", " ").replace("\n", " ").strip_edges().left(60)
+
+
+static func _is_link(url: String) -> bool:
+	return url.begins_with("https://") or url.begins_with("http://") or url.begins_with("mailto:")
+
+
+func _offer_retry(offer: bool) -> void:
+	%Send.text = "Try again" if offer else "Send Report"
+	%SaveCopy.visible = offer
+
+
+func _on_restart() -> void:
+	if OS.create_process(restart_path, []) > 0:
+		get_tree().quit()
+	else:
+		status.text = "The game could not be started. Please start it yourself."
+
+
+func _on_save_copy() -> void:
+	%SaveDialog.current_file = "crash-report-%s.txt" % _selected_id().validate_filename().left(48)
+	%SaveDialog.popup_centered_ratio(0.8)
+
+
+# Saves what the player chose to send, so they can pass it on another way.
+func _save_copy(path: String) -> void:
+	var id := _selected_id()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if id.is_empty() or file == null:
+		status.text = "The copy could not be saved."
+		return
+	file.store_string(_report_text(id))
+	file.close()
+	var dump_path := crash_dir.path_join(id + ".dmp")
+	if include_attachments.button_pressed and FileAccess.file_exists(dump_path):
+		if DirAccess.copy_absolute(dump_path, path.get_basename() + ".dmp") != OK:
+			DirAccess.remove_absolute(path)
+			status.text = "The copy could not be saved."
+			return
+		status.text = "Copy saved, with the dump as a second file. You can send both to the developer yourself."
+		return
+	status.text = "Copy saved. You can send it to the developer yourself."
+
+
+func _report_text(id: String) -> String:
+	var identity := _resolved_identity()
+	return Uploader.report_preview(
+		identity.endpoint, identity.app_id, identity.build_id, crash_dir, id,
+		include_attachments.button_pressed, user_message.text.strip_edges(), send_anonymous.button_pressed, %IncludePreview.button_pressed
+	)
 
 
 func _selected_row() -> Dictionary:
@@ -197,7 +295,6 @@ func _on_preview() -> void:
 	if id.is_empty():
 		status.text = "Select a report first."
 		return
-	var identity := _resolved_identity()
 	%ImagePreview.hide()
 	%ImagePreview.texture = null
 	var fields := _preview_fields()
@@ -210,10 +307,7 @@ func _on_preview() -> void:
 		else:
 			%ImagePreview.texture = ImageTexture.create_from_image(image)
 			%ImagePreview.show()
-	%Contents.text = Uploader.report_preview(
-		identity.endpoint, identity.app_id, identity.build_id, crash_dir, id,
-		include_attachments.button_pressed, user_message.text.strip_edges(), send_anonymous.button_pressed, %IncludePreview.button_pressed
-	)
+	%Contents.text = _report_text(id)
 	%Contents.scroll_vertical = 0
 	%Details.popup_centered_ratio(0.86)
 
@@ -222,12 +316,16 @@ func _on_discard() -> void:
 	var id := _selected_id()
 	if id.is_empty():
 		return
+	var deleted := true
 	for ext in [".dmp", ".script", ".json", ".state", ".log"]:
 		var path := crash_dir.path_join(id + ext)
 		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
-	status.text = "Discarded report."
+			deleted = DirAccess.remove_absolute(path) == OK and deleted
 	_refresh()
+	if not deleted:
+		status.text = "The report could not be deleted completely."
+	elif reports.is_empty():
+		status.text = "Report discarded."
 
 
 func _on_send() -> void:
@@ -236,12 +334,17 @@ func _on_send() -> void:
 	if id.is_empty():
 		status.text = "Select a report first."
 		return
+	# Sent without its files, the report would count as complete and leave the list.
+	if _selected_row().state == "files not sent" and not include_attachments.button_pressed:
+		status.text = "This report has arrived, only its files are missing. To send them, turn on the dump and log first."
+		return
 	var identity := _resolved_identity()
 	var url: String = identity["endpoint"]
 	var send_app: String = identity["app_id"]
 	var send_build: String = identity["build_id"]
 	if url.is_empty() or not Uploader.valid_identity(send_app, send_build):
-		status.text = "This report cannot be sent. Its app ID or build ID is missing or not valid."
+		_offer_retry(true)
+		status.text = "This report cannot be sent. Its app ID or build ID is missing, not valid, or belongs to another app."
 		return
 	if Uploader.OFFICIAL_APPS.has(send_app) and url != Uploader.OFFICIAL_ENDPOINT:
 		status.text = "This destination cannot accept official reports. Check your application configuration."
@@ -249,6 +352,11 @@ func _on_send() -> void:
 	%Send.disabled = true
 	%Discard.disabled = true
 	%Refresh.disabled = true
+	%Restart.disabled = true
+	_offer_retry(false)
+	# The answer belongs to the report that was sent, so the choice stays put.
+	reports_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reports_list.focus_mode = Control.FOCUS_NONE
 	status.text = "Uploading report..."
 	var receipt := Uploader.Receipt.new()
 	var result := await Uploader.upload(
@@ -266,25 +374,39 @@ func _on_send() -> void:
 	%Send.disabled = false
 	%Discard.disabled = false
 	%Refresh.disabled = false
-	# The list is read again, so a report whose files are still waiting stays on it.
-	if result in [Uploader.Result.SENT, Uploader.Result.FILES_WAITING, Uploader.Result.FILES_REFUSED]:
-		report_id = id
+	%Restart.disabled = false
+	reports_list.mouse_filter = Control.MOUSE_FILTER_STOP
+	reports_list.focus_mode = Control.FOCUS_ALL
+	var files_missing := result in [Uploader.Result.FILES_WAITING, Uploader.Result.FILES_REFUSED]
+	if result == Uploader.Result.SENT:
+		report_id = ""
 		_refresh()
+	elif files_missing:
+		var row := _selected_row()
+		row.state = "files not sent"
+		reports_list.set_item_text(reports_list.get_selected_items()[0], _label(row))
+	if result == Uploader.Result.SENT or files_missing:
 		_set_support_code(receipt.support_code)
+	_offer_retry(result != Uploader.Result.SENT)
+	if result in [Uploader.Result.FAILED, Uploader.Result.BUSY] and _selected_row().state != "files not sent":
+		# The player wanted to send it: the engine offers it once more at the next start.
+		Uploader.write_state(crash_dir, id, "failed")
 	match result:
 		Uploader.Result.SENT:
 			status.text = "Thank you. Your report has been sent."
 		Uploader.Result.FILES_WAITING:
-			status.text = "Your report arrived, but its files did not. They are still saved here. To try again, include them and send the report again."
+			status.text = "Your report arrived, but not all of its files. They are still saved on this device. Select Try again to send what is missing."
 		Uploader.Result.FILES_REFUSED:
-			status.text = "Your report arrived. This game cannot take more files today. They are still saved here, so you can send them tomorrow."
+			status.text = "Your report arrived. This game cannot take more files right now. They are still saved on this device. Try again in 24 hours."
 		Uploader.Result.UNKNOWN_BUILD:
 			status.text = "This app ID or build is not registered, so the report was not accepted. It is still saved here."
 		Uploader.Result.PAUSED:
 			status.text = "This project is not taking crash reports right now. Your report is still saved here."
 		Uploader.Result.BUSY:
-			status.text = "Too many reports. Your report is saved. Please try again later."
+			status.text = "Too many reports. Yours is still saved on this device. Please try again later."
 		Uploader.Result.MISSING_FILE:
 			status.text = "The crash dump could not be found. To send the report without it, turn off the dump and log."
+			if _selected_row().state == "files not sent":
+				status.text = "This report has arrived, but its dump is no longer on this device."
 		_:
-			status.text = "Upload failed. Your report is saved. Check your connection and try again."
+			status.text = "Upload failed. Your report is still saved on this device. Check your connection and try again."
