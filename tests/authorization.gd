@@ -145,6 +145,16 @@ func _test_sending(folder: String, main: Control) -> void:
 	var waiting := JSON.stringify({"ok": true, "uploads": {"dump": {"url": host + "/file"}}})
 
 	var out := []
+	# A successful HTTP status alone cannot remove a report without files.
+	for answer in ["<html>unavailable</html>", "{}", "null", '{"ok":false}', '{"success":false,"data":{"ok":true}}']:
+		out.clear()
+		_send(url, folder, false, out)
+		await _answer(server, 200, answer)
+		while out.is_empty():
+			await process_frame
+		_check(out[0] == Uploader.Result.FAILED, "Reject an unconfirmed receipt")
+		_check(not FileAccess.file_exists(folder.path_join(SENT + ".state")), "Keep the report pending")
+	out.clear()
 	_send(url, folder, true, out)
 	var first := await _answer(server, 201, waiting)
 	var sent: Dictionary = JSON.parse_string(first.body)
@@ -168,6 +178,8 @@ func _test_sending(folder: String, main: Control) -> void:
 	_check(file.body == "dump" and out[0] == Uploader.Result.SENT and _state(folder) == "submitted", "Finish the first report")
 
 	for row in [
+		[200, {"ok": true, "repeated": true}, Uploader.Result.FILES_WAITING],
+		[200, {"ok": true, "repeated": true, "uploads": {"dump": null}}, Uploader.Result.FILES_WAITING],
 		[200, {"ok": true, "repeated": true, "uploads": {}}, Uploader.Result.SENT],
 		[201, {"ok": true, "uploads": {}, "uploads_refused": "daily_file_limit"}, Uploader.Result.FILES_REFUSED],
 		[201, {"ok": true, "uploads": {}}, Uploader.Result.FILES_WAITING],
@@ -186,10 +198,10 @@ func _test_sending(folder: String, main: Control) -> void:
 	main.endpoint = url
 	var copy: Button = main.get_node("%CopySupportCode")
 	for response in [
-		{"support_code": "3F9A-01BC", "uploads_refused": "daily_file_limit"},
-		{"support_code": "bad\nvalue", "uploads": {}},
-		{"uploads": {}},
-		{"data": {"support_code": "3F9A-01BC", "repeated": true}},
+		{"ok": true, "support_code": "3F9A-01BC", "uploads_refused": "daily_file_limit"},
+		{"ok": true, "support_code": "bad\nvalue", "uploads": {}},
+		{"ok": true, "uploads": {}},
+		{"data": {"ok": true, "support_code": "3F9A-01BC", "repeated": true, "uploads": {}}},
 	]:
 		main._refresh()
 		main.include_attachments.button_pressed = true

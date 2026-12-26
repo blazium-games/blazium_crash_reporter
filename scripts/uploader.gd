@@ -169,7 +169,8 @@ static func _upload_two_step(
 	var resp := await _http_send(endpoint, headers, HTTPClient.METHOD_POST, body_bytes)
 	var code: int = int(resp.get("code", 0))
 	var resp_body: PackedByteArray = resp.get("body", PackedByteArray())
-	var resp_json: Variant = JSON.parse_string(resp_body.get_string_from_utf8())
+	var parsed := JSON.new()
+	var resp_json: Variant = parsed.data if parsed.parse(resp_body.get_string_from_utf8()) == OK else null
 	if code == 429:
 		return Result.BUSY
 	if code == 403:
@@ -182,6 +183,12 @@ static func _upload_two_step(
 		var inner: Variant = resp_json.get("data", resp_json)
 		if typeof(inner) == TYPE_DICTIONARY:
 			data = inner
+	# A proxy may return HTTP 200 with HTML or an error envelope. Never
+	# mark the report submitted until the service acknowledges it.
+	if data.get("ok") != true or resp_json.get("success", true) != true:
+		return Result.FAILED
+	if endpoint == OFFICIAL_ENDPOINT and (not data.get("id") is String or data.id.is_empty()):
+		return Result.FAILED
 	# A report can be found even if an attachment needs a retry.
 	var support_code: Variant = data.get("support_code")
 	if receipt != null and support_code is String and support_code.length() == 9:
@@ -192,7 +199,7 @@ static func _upload_two_step(
 	_write_state(crash_dir, report_id, "files not sent" if has_files else "submitted")
 	if has_files and not str(data.get("uploads_refused", "")).is_empty():
 		return Result.FILES_REFUSED
-	var repeated: bool = data.get("repeated") == true
+	var repeated: bool = data.get("repeated") == true and data.get("uploads") is Dictionary
 	var uploads: Variant = data.get("uploads", {})
 	var complete := true
 	for kind in ["dump", "log"]:
@@ -201,7 +208,7 @@ static func _upload_two_step(
 			continue
 		var info: Variant = uploads.get(kind) if typeof(uploads) == TYPE_DICTIONARY else null
 		# A repeated report gets no address for a file that arrived the first time.
-		if info == null and repeated:
+		if repeated and not uploads.has(kind):
 			continue
 		var url := str(info.get("url", "")).strip_edges() if typeof(info) == TYPE_DICTIONARY else ""
 		if url.is_empty() or (endpoint == OFFICIAL_ENDPOINT and not url.begins_with(OFFICIAL_UPLOADS)):
@@ -282,6 +289,8 @@ static func _http_send(url: String, headers: PackedStringArray, method: HTTPClie
 		return {"code": 0, "body": PackedByteArray()}
 	var result: Array = await http.request_completed
 	http.queue_free()
+	if result[0] != HTTPRequest.RESULT_SUCCESS:
+		return {"code": 0, "body": PackedByteArray()}
 	return {"code": int(result[1]), "body": result[3]}
 
 
