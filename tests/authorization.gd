@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Uploader := preload("res://scripts/uploader.gd")
+const ReportText := preload("res://scripts/report_text.gd")
 const HUB := "3bc330b6-0395-4c1b-a4f1-62559c174ed5"
 const REPORT := "consent-test"
 const GAME := "11111111-1111-4111-8111-111111111111"
@@ -53,7 +54,7 @@ func _test() -> void:
 	main.app_id = "other"
 	_check(main._resolved_identity().app_id.is_empty(), "Reject relabelled reports")
 	var safe := Uploader._read_log_bytes(folder, REPORT).get_string_from_utf8()
-	_check(safe.contains("scene 5") and safe.count("<redacted>") == 5, "Log redaction before upload")
+	_check(safe.contains("scene 5") and safe.count("<redacted>") == 4 and safe.contains("<email>"), "Log redaction before upload")
 	_check(Uploader._read_log_bytes(folder, "other").is_empty(), "Never substitute unrelated log")
 	var raw := JSON.stringify({"metadata":{"kind":"hang", "preview_jpeg":"sample-image", "scene_tree":["Node"]}})
 	var excluded := Uploader._fill_report_fields(raw, HUB, "0.1", "", true)
@@ -80,6 +81,7 @@ func _test() -> void:
 	var older: Dictionary = JSON.parse_string(Uploader._fill_report_fields("{}", HUB, "0.1", "", true, false, Uploader._file_time(folder, REPORT)))
 	_check(absf(Time.get_unix_time_from_datetime_string(older.crashed_at.trim_suffix("Z")) - Time.get_unix_time_from_system()) < 120.0, "Use the time of the dump for older games")
 	_test_report_format()
+	_test_report_text()
 	main._on_discard()
 	main.app_id = HUB
 	var script_id := "script-fixture"
@@ -365,6 +367,30 @@ func _test_report_format() -> void:
 		got.reads_upload_refusals = true # upload() adds it.
 		for key: String in want.keys() + got.keys():
 			_check(got.has(key) and want.has(key) and got[key] == want[key], "%s: %s differs from the shared report format" % [id, key])
+
+
+# The same cases as the test of our service in games_common/logging/report_text_test.go.
+func _test_report_text() -> void:
+	var folder := OS.get_user_data_dir().path_join("texts-%s" % Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(folder)
+	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/report-text-v1.json"))
+	for case: Dictionary in file.cleaned:
+		_check(ReportText.clean(case.in) == case.out, "%s became %s, not %s" % [case.in, ReportText.clean(case.in), case.out])
+	for text: String in file.unchanged:
+		_check(ReportText.clean(text) == text, "%s became %s" % [text, ReportText.clean(text)])
+	_check(ReportText.clean_value({"scene": "res://main.tscn", "ms": 4.0, "password": "hunter2", "tokens": 3.0, "crumbs": ["ok", {"note": "a@b.com"}]})
+		== {"scene": "res://main.tscn", "ms": 4.0, "password": "<redacted>", "tokens": 3.0, "crumbs": ["ok", {"note": "<email>"}]}, "Clean every value of a report")
+	_check(ReportText.hide_names("Tess on pc-7 plays tessellate", {"tess": "<user>", "PC-7": "<computer>"}) == "<user> on <computer> plays tessellate", "Hide the names of the user and the computer")
+	var line := "mail tess.miller@example.com ip 203.0.113.77 file C:\\Users\\tessmiller\\save.dat or /home/tessmiller/x password=hunter2 --password hunter2\n"
+	FileAccess.open(folder.path_join("private.log"), FileAccess.WRITE).store_string("filler\n".repeat(12000) + line + "scene 5")
+	FileAccess.open(folder.path_join("private.json"), FileAccess.WRITE).store_string(JSON.stringify({"metadata": {"kind": "crash", "context": {"scene": "Menu", "breadcrumbs": [{"message": line}], "tags": {"password": "hunter2"}}}}))
+	FileAccess.open(folder.path_join("private.dmp"), FileAccess.WRITE).store_string("x")
+	var shown := Uploader.report_preview(Uploader.OFFICIAL_ENDPOINT, HUB, "0.1.35", folder, "private", true, line, false)
+	var sent := Uploader._fill_report_fields(FileAccess.get_file_as_string(folder.path_join("private.json")), HUB, "0.1.35", line, false) + Uploader._read_log_bytes(folder, "private").get_string_from_utf8()
+	for secret: String in ["203.0.113.77", "hunter2", "tessmiller", "tess.miller@example.com"]:
+		_check(not shown.contains(secret), "The window shows %s" % secret)
+		_check(not sent.contains(secret), "The window sends %s" % secret)
+	_check(shown.contains("scene 5") and shown.contains("Menu") and shown.contains("<ip>"), "Keep what helps to find the fault")
 
 
 # The app can delete its waiting reports while the window is open.

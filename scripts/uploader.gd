@@ -1,5 +1,6 @@
 extends RefCounted
 
+const ReportText := preload("res://scripts/report_text.gd")
 const OFFICIAL_ENDPOINT := "https://api.blazium.online/api/v1/public/crashes"
 const OFFICIAL_APPS := {
 	"5372c6e5-68ec-4251-938b-16b21258f34c": "Blazium Editor",
@@ -327,7 +328,7 @@ static func _fill_report_fields(metadata: String, app_id: String, build_id: Stri
 		meta["app_id"] = app_id
 	if String(meta.get("build_id", "")).is_empty() and not build_id.is_empty():
 		meta["build_id"] = build_id
-	meta["user_message"] = user_message
+	meta["user_message"] = ReportText.clean(user_message)
 	meta["anonymous"] = anonymous
 	if not meta.has("crashed_at") and not file_time.is_empty():
 		meta["crashed_at"] = file_time
@@ -346,6 +347,7 @@ static func _fill_report_fields(metadata: String, app_id: String, build_id: Stri
 		if not include_preview or details.get("kind") not in ["script_error", "hang"]:
 			details.erase("preview_jpeg")
 			details.erase("scene_tree")
+		meta["metadata"] = ReportText.clean_value(details)
 	return JSON.stringify(meta)
 
 
@@ -359,20 +361,9 @@ static func _read_log_bytes(crash_dir: String, report_id: String) -> PackedByteA
 		return PackedByteArray()
 	file.seek(maxi(0, file.get_length() - 65536))
 	var text := file.get_buffer(65536).get_string_from_utf8()
-	# Match the service's bug-log redactions before any network request.
-	for pattern in [
-		r"eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}(?:\.[A-Za-z0-9_\-]*)?",
-		r"\bbgames_[A-Za-z0-9_\-]+",
-		r"(?i)[?&](?:t|s|token)=[^&\s]+",
-		r"\b7656119\d{10}\b",
-		r'(?i)"?discord_id"?\s*[:=]\s*"?[^"\s,&]+',
-		r"(?i)bearer\s+[A-Za-z0-9._\-+/=]{8,}",
-		r"(?i)(?:api[_-]?key|x-api-key|x-crash-authorization|x-ingest-secret)\s*[:=]\s*\S+",
-		r"(?i)(?:session|connect\.sid|auth_token|jwt)=[^;\s]+",
-		r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}",
-	]:
-		text = RegEx.create_from_string(pattern).sub(text, "<redacted>", true)
-	return text.to_utf8_buffer()
+	if file.get_length() > 65536:
+		text = text.substr(text.find("\n") + 1) # The rules need the whole line.
+	return ReportText.clean(text).to_utf8_buffer()
 
 
 static func _part_text(boundary: String, name: String, content_type: String, text: String) -> PackedByteArray:
