@@ -1,0 +1,146 @@
+{
+	"cleaned": [
+		{
+			"in": "mail sam.lee+x@example.co.uk now",
+			"out": "mail <email> now"
+		},
+		{
+			"in": "C:\\Users\\Sam Lee\\game\\save.dat",
+			"out": "C:\\Users\\<user>\\game\\save.dat"
+		},
+		{
+			"in": "\"C:\\\\Users\\\\sam\\\\x\"",
+			"out": "\"C:\\\\Users\\\\<user>\\\\x\""
+		},
+		{
+			"in": "c:/users/sam/x",
+			"out": "c:/users/<user>/x"
+		},
+		{
+			"in": "/home/sam/.config and /Users/sam/x",
+			"out": "/home/<user>/.config and /Users/<user>/x"
+		},
+		{
+			"in": "peer 203.0.113.9:4000 left",
+			"out": "peer <ip>:4000 left"
+		},
+		{
+			"in": "peer [2001:db8::1]:4000 left",
+			"out": "peer [<ip>]:4000 left"
+		},
+		{
+			"in": "src:fe80::1ff:fe23:4567:890a.",
+			"out": "src:<ip>."
+		},
+		{
+			"in": "password: hunter2 done",
+			"out": "password: <redacted> done"
+		},
+		{
+			"in": "{\"password\":\"hunter2\"}",
+			"out": "{\"password\":\"<redacted>\"}"
+		},
+		{
+			"in": "refresh_token=abc123",
+			"out": "refresh_token=<redacted>"
+		},
+		{
+			"in": "access_token: abc123",
+			"out": "access_token: <redacted>"
+		},
+		{
+			"in": "Authorization: Bearer abcdefgh12345",
+			"out": "Authorization: Bearer <redacted>"
+		},
+		{
+			"in": "X-Server-Key: bgs_0123456789abcdef",
+			"out": "X-Server-Key: <redacted>"
+		},
+		{
+			"in": "key bgs_0123456789abcdef end",
+			"out": "key <key> end"
+		},
+		{
+			"in": "steam 76561198000000001",
+			"out": "steam <steam_id>"
+		},
+		{
+			"in": "postgres://bob:hunter2@db.example/games",
+			"out": "postgres://<redacted>@db.example/games"
+		},
+		{
+			"in": "shown BCDF-GH23, BCDF-GH24",
+			"out": "shown <code>, <code>"
+		},
+		{
+			"in": "{\"user_code\":\"bcdf ghjk\"}",
+			"out": "{\"user_code\":\"<redacted>\"}"
+		},
+		{
+			"in": "typed bcdf-gh23",
+			"out": "typed <code>"
+		},
+		{
+			"in": "/x?user_code=BCDF%20GH23&b=1",
+			"out": "/x?user_code=<redacted>&b=1"
+		},
+		{
+			"in": "/x?lobby_code=BCDF+GH23",
+			"out": "/x?lobby_code=<redacted>"
+		},
+		{
+			"in": "lobby_code=BCDFGHJK next",
+			"out": "lobby_code=<redacted> next"
+		},
+		{
+			"in": "https://x.example/a?token=abc&b=1",
+			"out": "https://x.example/a?token=<redacted>&b=1"
+		},
+		{
+			"in": "/Users/Sam Lee/Library/x",
+			"out": "/Users/<user>/Library/x"
+		},
+		{
+			"in": "copy /home/sam to /tmp/x",
+			"out": "copy /home/<user> to /tmp/x"
+		},
+		{
+			"in": "game --password hunter2 --level 3",
+			"out": "game --password <redacted> --level 3"
+		},
+		{
+			"in": "game --token abc -secret def",
+			"out": "game --token <redacted> -secret <redacted>"
+		},
+		{
+			"in": "--api-key 'a b' --auth_token \"c d\"",
+			"out": "--api-key <redacted> --auth_token <redacted>"
+		},
+		{
+			"in": "[\"--token\", \"abc\", \"--fullscreen\"]",
+			"out": "[\"--token\", <redacted>, \"--fullscreen\"]"
+		},
+		{
+			"in": "--password=hunter2",
+			"out": "--password=<redacted>"
+		}
+	],
+	"unchanged": [
+		"",
+		"Node::add_child: condition failed",
+		"std::vector<int>::at",
+		"Bad::Face::dead()",
+		"Parse Error: Unexpected token: Identifier",
+		"res://player/player.gd:42 - Invalid index '3'",
+		"at 12:34:56 frame 0x00007ff6",
+		"Blazium 4.3.2.stable",
+		"user://logs/game.log",
+		"adapter 6F9619FF-8B86-D22D-BC42-9F4B77CC4FC9",
+		"error_code: BCDFGHJK and exit code: 3",
+		"saved 2023-2024",
+		"--token --fullscreen",
+		"--keyboard fr --monkey 2",
+		"Unexpected token - password reset failed",
+		"/home/<user>/save and /Users/<user>/Library/x"
+	]
+}
