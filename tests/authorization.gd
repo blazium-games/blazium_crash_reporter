@@ -279,6 +279,7 @@ func _test_window(folder: String, main: Control, server: TCPServer) -> void:
 	meta.contact_url = "https://example.com/help"
 	write.call()
 	_check(contact.visible and contact.uri == meta.contact_url, "Show the developer's contact")
+	await _test_gamepad_press(main)
 
 	main.user_message.text = "I opened the map"
 	main.include_attachments.button_pressed = true
@@ -330,6 +331,26 @@ func _test_window(folder: String, main: Control, server: TCPServer) -> void:
 	_check(main.reports.is_empty() and send.disabled and not save.visible, "Nothing is left to send")
 	_check(contact.visible and main.support_code == "3F9A-01BC", "Keep the code and the contact after sending")
 	contact.hide()
+
+
+# Moving focus alone does not test the lower button. Use Refresh so no report is sent.
+func _test_gamepad_press(main: Control) -> void:
+	var refresh: Button = main.get_node("%Refresh")
+	refresh.grab_focus()
+	if root.gui_get_focus_owner() != refresh:
+		_check(false, "Focus Refresh before pressing it")
+		return
+	var presses := []
+	var record := func() -> void: presses.append(true)
+	refresh.pressed.connect(record)
+	for down in [true, false]:
+		var button := InputEventJoypadButton.new()
+		button.button_index = JOY_BUTTON_A
+		button.pressed = down
+		root.push_input(button)
+		await process_frame
+	refresh.pressed.disconnect(record)
+	_check(presses.size() == 1, "The lower gamepad button presses the focused control once")
 
 
 # Every control that is visible and enabled can be reached without a mouse.

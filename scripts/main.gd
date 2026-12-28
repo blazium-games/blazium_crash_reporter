@@ -40,7 +40,7 @@ func _ready() -> void:
 	%Discard.pressed.connect(_on_discard)
 	%Refresh.pressed.connect(_refresh)
 	reports_list.item_selected.connect(_on_selected)
-	_add_gamepad_focus()
+	_add_gamepad_controls()
 	_refresh()
 	reports_list.grab_focus()
 	var timer := Timer.new()
@@ -78,12 +78,17 @@ func _is_gone(row: Dictionary) -> bool:
 
 
 # The cross stays inside a list, so the shoulder buttons move like Tab.
-func _add_gamepad_focus() -> void:
-	var steps := {"ui_focus_prev": JOY_BUTTON_LEFT_SHOULDER, "ui_focus_next": JOY_BUTTON_RIGHT_SHOULDER}
-	for action: String in steps:
+# The lower button presses the focused control like Enter.
+func _add_gamepad_controls() -> void:
+	var buttons := {
+		"ui_focus_prev": JOY_BUTTON_LEFT_SHOULDER,
+		"ui_focus_next": JOY_BUTTON_RIGHT_SHOULDER,
+		"ui_accept": JOY_BUTTON_A,
+	}
+	for action: String in buttons:
 		var button := InputEventJoypadButton.new()
 		button.device = -1
-		button.button_index = steps[action]
+		button.button_index = buttons[action]
 		InputMap.action_add_event(action, button)
 
 
